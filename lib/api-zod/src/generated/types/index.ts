@@ -30,5 +30,7 @@ export * from './memorialUpdate';
 export * from './memorialUpdatePronoun';
 export * from './moderationDecisionInput';
 export * from './moderationDecisionInputDecision';
+export * from './reviewerSession';
+export * from './reviewerSignInInput';
 export * from './uploadUrlRequest';
 export * from './uploadUrlResponse';

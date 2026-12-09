@@ -41,6 +41,8 @@ import type {
   MemorialInput,
   MemorialUpdate,
   ModerationDecisionInput,
+  ReviewerSession,
+  ReviewerSignInInput,
   UploadUrlRequest,
   UploadUrlResponse
 } from './api.schemas';
@@ -449,6 +451,251 @@ export const useSignOutCreator = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getSignOutCreatorMutationOptions(options), queryClient);
+    }
+
+export const getGetReviewerSessionUrl = () => {
+
+
+
+
+  return `/api/reviewer/session`
+}
+
+/**
+ * @summary Get current reviewer session
+ */
+export const getReviewerSession = async ( options?: Parameters<typeof customFetch>[1]): Promise<ReviewerSession> => {
+
+  return customFetch<ReviewerSession>(getGetReviewerSessionUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetReviewerSessionQueryKey = () => {
+    return [
+    `/api/reviewer/session`
+    ] as const;
+    }
+
+
+export const getGetReviewerSessionQueryOptions = <TData = Awaited<ReturnType<typeof getReviewerSession>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReviewerSession>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetReviewerSessionQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getReviewerSession>>> = ({ signal }) => getReviewerSession({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getReviewerSession>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetReviewerSessionQueryResult = NonNullable<Awaited<ReturnType<typeof getReviewerSession>>>
+export type GetReviewerSessionQueryError = ErrorType<unknown>
+
+
+/** @summary Get current reviewer session */
+export function useGetReviewerSession<TData = Awaited<ReturnType<typeof getReviewerSession>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReviewerSession>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getReviewerSession>>,
+          TError,
+          Awaited<ReturnType<typeof getReviewerSession>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get current reviewer session */
+export function useGetReviewerSession<TData = Awaited<ReturnType<typeof getReviewerSession>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReviewerSession>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getReviewerSession>>,
+          TError,
+          Awaited<ReturnType<typeof getReviewerSession>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get current reviewer session */
+export function useGetReviewerSession<TData = Awaited<ReturnType<typeof getReviewerSession>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReviewerSession>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get current reviewer session */
+export function useGetReviewerSession<TData = Awaited<ReturnType<typeof getReviewerSession>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReviewerSession>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetReviewerSessionQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSignInReviewerUrl = () => {
+
+
+
+
+  return `/api/reviewer/session`
+}
+
+/**
+ * @summary Sign in as a reviewer with name, email, and access code
+ */
+export const signInReviewer = async (reviewerSignInInput: ReviewerSignInInput, options?: Parameters<typeof customFetch>[1]): Promise<ReviewerSession> => {
+
+  return customFetch<ReviewerSession>(getSignInReviewerUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(reviewerSignInInput)
+  }
+);}
+
+
+
+
+
+export const getSignInReviewerMutationKey = () => ['signInReviewer'] as const;
+
+export const getSignInReviewerMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signInReviewer>>, TError,SignInReviewerMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof signInReviewer>>, TError,SignInReviewerMutationVariables, TContext> => {
+
+const mutationKey = getSignInReviewerMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof signInReviewer>>, SignInReviewerMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  signInReviewer(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SignInReviewerMutationResult = NonNullable<Awaited<ReturnType<typeof signInReviewer>>>
+    export type SignInReviewerMutationBody = BodyType<ReviewerSignInInput>
+    export type SignInReviewerMutationError = ErrorType<ErrorEnvelope>
+    export type SignInReviewerMutationVariables = {data: BodyType<ReviewerSignInInput>}
+
+    /** @summary Sign in as a reviewer with name, email, and access code */
+export const useSignInReviewer = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signInReviewer>>, TError,SignInReviewerMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof signInReviewer>>,
+        TError,
+        SignInReviewerMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSignInReviewerMutationOptions(options), queryClient);
+    }
+
+export const getSignOutReviewerUrl = () => {
+
+
+
+
+  return `/api/reviewer/session`
+}
+
+/**
+ * @summary Sign out of reviewer session
+ */
+export const signOutReviewer = async ( options?: Parameters<typeof customFetch>[1]): Promise<ReviewerSession> => {
+
+  return customFetch<ReviewerSession>(getSignOutReviewerUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getSignOutReviewerMutationKey = () => ['signOutReviewer'] as const;
+
+export const getSignOutReviewerMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signOutReviewer>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof signOutReviewer>>, TError,void, TContext> => {
+
+const mutationKey = getSignOutReviewerMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof signOutReviewer>>, void> = () => {
+
+
+          return  signOutReviewer(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SignOutReviewerMutationResult = NonNullable<Awaited<ReturnType<typeof signOutReviewer>>>
+
+    export type SignOutReviewerMutationError = ErrorType<unknown>
+
+
+    /** @summary Sign out of reviewer session */
+export const useSignOutReviewer = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signOutReviewer>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof signOutReviewer>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getSignOutReviewerMutationOptions(options), queryClient);
     }
 
 export const getListPublishedMemorialsUrl = (params?: ListPublishedMemorialsParams,) => {
@@ -1582,7 +1829,7 @@ export const getListModerationQueueQueryKey = (params?: ListModerationQueueParam
     }
 
 
-export const getListModerationQueueQueryOptions = <TData = Awaited<ReturnType<typeof listModerationQueue>>, TError = ErrorType<unknown>>(params?: ListModerationQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listModerationQueue>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getListModerationQueueQueryOptions = <TData = Awaited<ReturnType<typeof listModerationQueue>>, TError = ErrorType<ErrorEnvelope>>(params?: ListModerationQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listModerationQueue>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -1601,11 +1848,11 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type ListModerationQueueQueryResult = NonNullable<Awaited<ReturnType<typeof listModerationQueue>>>
-export type ListModerationQueueQueryError = ErrorType<unknown>
+export type ListModerationQueueQueryError = ErrorType<ErrorEnvelope>
 
 
 /** @summary List memorials for moderator review */
-export function useListModerationQueue<TData = Awaited<ReturnType<typeof listModerationQueue>>, TError = ErrorType<unknown>>(
+export function useListModerationQueue<TData = Awaited<ReturnType<typeof listModerationQueue>>, TError = ErrorType<ErrorEnvelope>>(
  params: undefined |  ListModerationQueueParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listModerationQueue>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof listModerationQueue>>,
@@ -1616,7 +1863,7 @@ export function useListModerationQueue<TData = Awaited<ReturnType<typeof listMod
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /** @summary List memorials for moderator review */
-export function useListModerationQueue<TData = Awaited<ReturnType<typeof listModerationQueue>>, TError = ErrorType<unknown>>(
+export function useListModerationQueue<TData = Awaited<ReturnType<typeof listModerationQueue>>, TError = ErrorType<ErrorEnvelope>>(
  params?: ListModerationQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listModerationQueue>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof listModerationQueue>>,
@@ -1627,12 +1874,12 @@ export function useListModerationQueue<TData = Awaited<ReturnType<typeof listMod
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /** @summary List memorials for moderator review */
-export function useListModerationQueue<TData = Awaited<ReturnType<typeof listModerationQueue>>, TError = ErrorType<unknown>>(
+export function useListModerationQueue<TData = Awaited<ReturnType<typeof listModerationQueue>>, TError = ErrorType<ErrorEnvelope>>(
  params?: ListModerationQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listModerationQueue>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /** @summary List memorials for moderator review */
-export function useListModerationQueue<TData = Awaited<ReturnType<typeof listModerationQueue>>, TError = ErrorType<unknown>>(
+export function useListModerationQueue<TData = Awaited<ReturnType<typeof listModerationQueue>>, TError = ErrorType<ErrorEnvelope>>(
  params?: ListModerationQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listModerationQueue>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {

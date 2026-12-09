@@ -28,6 +28,23 @@ export interface CreatorSignInInput {
   email: string;
 }
 
+export interface ReviewerSession {
+  authenticated: boolean;
+  /** @nullable */
+  name: string | null;
+  /** @nullable */
+  email: string | null;
+}
+
+export interface ReviewerSignInInput {
+  /** @minLength 1 */
+  name: string;
+  /** @minLength 3 */
+  email: string;
+  /** @minLength 1 */
+  accessCode: string;
+}
+
 export interface MemorialCause {
   /** @minLength 1 */
   name: string;

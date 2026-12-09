@@ -1,15 +1,19 @@
 import type { Request, Response } from "express";
 
 export const CREATOR_COOKIE = "quboor_creator";
+export const REVIEWER_COOKIE = "quboor_reviewer";
 
-export interface CreatorSessionData {
+export interface SessionData {
   authenticated: boolean;
   name: string | null;
   email: string | null;
 }
 
-export function readCreatorSession(req: Request): CreatorSessionData {
-  const raw = req.cookies?.[CREATOR_COOKIE];
+export type CreatorSessionData = SessionData;
+export type ReviewerSessionData = SessionData;
+
+function readNamedSession(req: Request, cookieName: string): SessionData {
+  const raw = req.cookies?.[cookieName];
   if (!raw || typeof raw !== "string") {
     return { authenticated: false, name: null, email: null };
   }
@@ -33,15 +37,16 @@ export function readCreatorSession(req: Request): CreatorSessionData {
   return { authenticated: false, name: null, email: null };
 }
 
-export function setCreatorSessionCookie(
+function setNamedSessionCookie(
   res: Response,
+  cookieName: string,
   name: string,
   email: string,
-): CreatorSessionData {
+): SessionData {
   const cleanName = name.trim();
   const cleanEmail = email.trim().toLowerCase();
   res.cookie(
-    CREATOR_COOKIE,
+    cookieName,
     JSON.stringify({ name: cleanName, email: cleanEmail }),
     {
       httpOnly: true,
@@ -53,7 +58,39 @@ export function setCreatorSessionCookie(
   return { authenticated: true, name: cleanName, email: cleanEmail };
 }
 
-export function clearCreatorSessionCookie(res: Response): CreatorSessionData {
-  res.clearCookie(CREATOR_COOKIE, { path: "/" });
+function clearNamedSessionCookie(res: Response, cookieName: string): SessionData {
+  res.clearCookie(cookieName, { path: "/" });
   return { authenticated: false, name: null, email: null };
+}
+
+export function readCreatorSession(req: Request): CreatorSessionData {
+  return readNamedSession(req, CREATOR_COOKIE);
+}
+
+export function setCreatorSessionCookie(
+  res: Response,
+  name: string,
+  email: string,
+): CreatorSessionData {
+  return setNamedSessionCookie(res, CREATOR_COOKIE, name, email);
+}
+
+export function clearCreatorSessionCookie(res: Response): CreatorSessionData {
+  return clearNamedSessionCookie(res, CREATOR_COOKIE);
+}
+
+export function readReviewerSession(req: Request): ReviewerSessionData {
+  return readNamedSession(req, REVIEWER_COOKIE);
+}
+
+export function setReviewerSessionCookie(
+  res: Response,
+  name: string,
+  email: string,
+): ReviewerSessionData {
+  return setNamedSessionCookie(res, REVIEWER_COOKIE, name, email);
+}
+
+export function clearReviewerSessionCookie(res: Response): ReviewerSessionData {
+  return clearNamedSessionCookie(res, REVIEWER_COOKIE);
 }

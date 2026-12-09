@@ -1,8 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, Check } from "lucide-react";
+import { ArrowUpRight, Check, LogOut, ShieldCheck } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  useGetReviewerSession,
+  getGetReviewerSessionQueryKey,
+  useSignInReviewer,
+  useSignOutReviewer,
   useListModerationQueue,
   getListModerationQueueQueryKey,
   useReviewMemorial,
@@ -11,6 +15,8 @@ import {
   type ListModerationQueueStatus,
 } from "@workspace/api-client-react";
 import { Portrait } from "@/components/portrait";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
@@ -30,12 +36,126 @@ const CHECKS = [
   "Wording is respectful",
 ];
 
+function ReviewerSignInPanel() {
+  const qc = useQueryClient();
+  const signIn = useSignInReviewer();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [accessCode, setAccessCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!name.trim()) return setError("Please enter your name.");
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("That email doesn't look quite right.");
+    if (!accessCode.trim()) return setError("Please enter the reviewer access code.");
+
+    signIn.mutate(
+      { data: { name: name.trim(), email: email.trim(), accessCode: accessCode.trim() } },
+      {
+        onSuccess: (s) => {
+          qc.setQueryData(getGetReviewerSessionQueryKey(), s);
+          qc.invalidateQueries({ queryKey: getListModerationQueueQueryKey() });
+        },
+        onError: (err) => {
+          const msg =
+            err && typeof err === "object" && "data" in err && err.data && typeof err.data === "object" && "error" in err.data
+              ? String((err.data as { error?: string }).error)
+              : "We couldn't sign you in. Please check the access code and try again.";
+          setError(msg);
+        },
+      },
+    );
+  };
+
+  return (
+    <div className="mx-auto max-w-6xl px-5 py-16">
+      <div className="mx-auto max-w-md rounded-3xl border border-border bg-card p-8 md:p-10">
+        <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.3em] text-muted-foreground">
+          <ShieldCheck className="h-3.5 w-3.5 text-accent" />
+          <span>Reviewer access</span>
+        </div>
+        <h1 className="mt-3 font-display text-3xl text-primary md:text-4xl">Sign in to review</h1>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Reviewers check each memorial before it goes live so every page stays genuine, safe, and respectful.
+        </p>
+
+        <form onSubmit={submit} className="mt-8 space-y-5">
+          <div className="space-y-2">
+            <Label htmlFor="rev-name">Reviewer name</Label>
+            <Input
+              id="rev-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Aisha Rahman"
+              className="h-12 rounded-xl bg-background"
+              data-testid="input-reviewer-name"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="rev-email">Reviewer email</Label>
+            <Input
+              id="rev-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="reviewer@quboor.org"
+              className="h-12 rounded-xl bg-background"
+              data-testid="input-reviewer-email"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="rev-code">Access code</Label>
+            <Input
+              id="rev-code"
+              type="password"
+              value={accessCode}
+              onChange={(e) => setAccessCode(e.target.value)}
+              placeholder="Enter reviewer code"
+              className="h-12 rounded-xl bg-background"
+              data-testid="input-reviewer-code"
+            />
+            <p className="text-xs text-muted-foreground">
+              Prototype reviewer code: <span className="font-mono text-foreground">quboor-review</span>
+            </p>
+          </div>
+          {error && (
+            <p className="text-sm text-destructive" data-testid="text-reviewer-error">
+              {error}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={signIn.isPending}
+            data-testid="button-reviewer-signin"
+            className="h-12 w-full rounded-full bg-primary text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+          >
+            {signIn.isPending ? "Signing in…" : "Sign in as reviewer"}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 export default function Moderate() {
   const qc = useQueryClient();
   const { toast } = useToast();
+  const reviewerSession = useGetReviewerSession({
+    query: { queryKey: getGetReviewerSessionQueryKey() },
+  });
+  const signOutReviewer = useSignOutReviewer();
+
+  const isReviewer = Boolean(reviewerSession.data?.authenticated);
   const [status, setStatus] = useState<ListModerationQueueStatus>("pending");
   const params = { status };
-  const queue = useListModerationQueue(params, { query: { queryKey: getListModerationQueueQueryKey(params) } });
+  const queue = useListModerationQueue(params, {
+    query: {
+      enabled: isReviewer,
+      queryKey: getListModerationQueueQueryKey(params),
+    },
+  });
   const review = useReviewMemorial();
   const [selId, setSelId] = useState<number | null>(null);
   const [checks, setChecks] = useState<boolean[]>([false, false, false, false]);
@@ -50,6 +170,28 @@ export default function Moderate() {
     setNote("");
     setMode("idle");
   }, [sel?.id]);
+
+  if (reviewerSession.isLoading) {
+    return (
+      <div className="mx-auto max-w-6xl px-5 py-16">
+        <Skeleton className="mx-auto h-96 max-w-md rounded-3xl bg-muted" />
+      </div>
+    );
+  }
+
+  if (!isReviewer) {
+    return <ReviewerSignInPanel />;
+  }
+
+  const handleSignOut = () => {
+    signOutReviewer.mutate(undefined, {
+      onSuccess: (s) => {
+        qc.setQueryData(getGetReviewerSessionQueryKey(), s);
+        qc.removeQueries({ queryKey: getListModerationQueueQueryKey() });
+        toast({ title: "Signed out of reviewer account" });
+      },
+    });
+  };
 
   const decide = (decision: "approve" | "request_changes") => {
     if (!sel) return;
@@ -70,8 +212,28 @@ export default function Moderate() {
 
   return (
     <div className="mx-auto max-w-6xl px-5 py-12">
-      <p className="star-rule w-40 text-[11px] uppercase tracking-[0.3em]">Stewardship</p>
-      <h1 className="mt-3 font-display text-4xl text-primary md:text-5xl">Review queue</h1>
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <p className="star-rule w-40 text-[11px] uppercase tracking-[0.3em]">Stewardship</p>
+          <h1 className="mt-3 font-display text-4xl text-primary md:text-5xl">Review queue</h1>
+        </div>
+        <div className="flex items-center gap-3 self-start rounded-full border border-border bg-card px-4 py-2 text-sm sm:self-auto">
+          <ShieldCheck className="h-4 w-4 text-accent" />
+          <span className="text-muted-foreground">
+            {reviewerSession.data?.name} <span className="hidden md:inline">({reviewerSession.data?.email})</span>
+          </span>
+          <button
+            onClick={handleSignOut}
+            disabled={signOutReviewer.isPending}
+            data-testid="button-reviewer-signout"
+            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            Sign out
+          </button>
+        </div>
+      </div>
+
       <div className="mt-6 flex flex-wrap gap-2">
         {FILTERS.map((f) => (
           <button key={f.v} onClick={() => { setStatus(f.v); setSelId(null); }} data-testid={`button-filter-${f.v}`}

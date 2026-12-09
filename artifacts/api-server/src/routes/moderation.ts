@@ -9,10 +9,17 @@ import {
   ReviewMemorialResponse,
 } from "@workspace/api-zod";
 import { formatMemorial, getWeeklyDuaCounts } from "../lib/memorialMapper";
+import { readReviewerSession } from "../lib/session";
 
 const router: IRouter = Router();
 
 router.get("/moderation/memorials", async (req, res): Promise<void> => {
+  const reviewer = readReviewerSession(req);
+  if (!reviewer.authenticated) {
+    res.status(401).json({ error: "Please sign in with a reviewer account." });
+    return;
+  }
+
   const query = ListModerationQueueQueryParams.safeParse(req.query);
   if (!query.success) {
     res.status(400).json({ error: query.error.message });
@@ -40,6 +47,12 @@ router.get("/moderation/memorials", async (req, res): Promise<void> => {
 });
 
 router.post("/moderation/memorials/:id/review", async (req, res): Promise<void> => {
+  const reviewer = readReviewerSession(req);
+  if (!reviewer.authenticated) {
+    res.status(401).json({ error: "Please sign in with a reviewer account." });
+    return;
+  }
+
   const params = ReviewMemorialParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });

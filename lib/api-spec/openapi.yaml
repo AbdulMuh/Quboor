@@ -82,6 +82,59 @@ paths:
               schema:
                 $ref: "#/components/schemas/CreatorSession"
 
+  /reviewer/session:
+    get:
+      operationId: getReviewerSession
+      tags: [session]
+      summary: Get current reviewer session
+      responses:
+        "200":
+          description: Current reviewer session state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewerSession"
+    post:
+      operationId: signInReviewer
+      tags: [session]
+      summary: Sign in as a reviewer with name, email, and access code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewerSignInInput"
+      responses:
+        "200":
+          description: Signed in reviewer session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewerSession"
+        "400":
+          description: Invalid sign-in input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Invalid reviewer access code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      operationId: signOutReviewer
+      tags: [session]
+      summary: Sign out of reviewer session
+      responses:
+        "200":
+          description: Signed out reviewer session state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewerSession"
+
   /memorials:
     get:
       operationId: listPublishedMemorials
@@ -392,6 +445,12 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/Memorial"
+        "401":
+          description: Reviewer sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
 
   /moderation/memorials/{id}/review:
     post:
@@ -419,6 +478,12 @@ paths:
                 $ref: "#/components/schemas/Memorial"
         "400":
           description: Invalid moderation decision
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Reviewer sign-in required
           content:
             application/json:
               schema:
@@ -566,6 +631,31 @@ components:
         email:
           type: string
           minLength: 3
+
+    ReviewerSession:
+      type: object
+      required: [authenticated, name, email]
+      properties:
+        authenticated:
+          type: boolean
+        name:
+          type: ["string", "null"]
+        email:
+          type: ["string", "null"]
+
+    ReviewerSignInInput:
+      type: object
+      required: [name, email, accessCode]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        email:
+          type: string
+          minLength: 3
+        accessCode:
+          type: string
+          minLength: 1
 
     MemorialCause:
       type: object

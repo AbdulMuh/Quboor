@@ -59,6 +59,50 @@ export const SignOutCreatorResponse = zod.object({
 
 
 /**
+ * @summary Get current reviewer session
+ */
+export const GetReviewerSessionResponse = zod.object({
+  "authenticated": zod.boolean(),
+  "name": zod.string().nullable(),
+  "email": zod.string().nullable()
+})
+
+
+/**
+ * @summary Sign in as a reviewer with name, email, and access code
+ */
+export const signInReviewerBodyNameMin = 1;
+
+export const signInReviewerBodyEmailMin = 3;
+
+export const signInReviewerBodyAccessCodeMin = 1;
+
+
+
+export const SignInReviewerBody = zod.object({
+  "name": zod.string().min(signInReviewerBodyNameMin),
+  "email": zod.string().min(signInReviewerBodyEmailMin),
+  "accessCode": zod.string().min(signInReviewerBodyAccessCodeMin)
+})
+
+export const SignInReviewerResponse = zod.object({
+  "authenticated": zod.boolean(),
+  "name": zod.string().nullable(),
+  "email": zod.string().nullable()
+})
+
+
+/**
+ * @summary Sign out of reviewer session
+ */
+export const SignOutReviewerResponse = zod.object({
+  "authenticated": zod.boolean(),
+  "name": zod.string().nullable(),
+  "email": zod.string().nullable()
+})
+
+
+/**
  * @summary List all published memorials with optional name search
  */
 export const ListPublishedMemorialsQueryParams = zod.object({
