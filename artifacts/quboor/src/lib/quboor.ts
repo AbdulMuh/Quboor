@@ -1,0 +1,78 @@
+import type { Memorial } from "@workspace/api-client-react";
+
+export const DUA = {
+  male: {
+    arabic:
+      "اللَّهُمَّ اغْفِرْ لَهُ وَارْحَمْهُ، وَعَافِهِ وَاعْفُ عَنْهُ، وَأَكْرِمْ نُزُلَهُ، وَوَسِّعْ مُدْخَلَهُ، وَنَقِّهِ مِنَ الْخَطَايَا كَمَا يُنَقَّى الثَّوْبُ الْأَبْيَضُ مِنَ الدَّنَسِ",
+    translit:
+      "Allahumma-ghfir lahu warhamhu, wa 'afihi wa'fu 'anhu, wa akrim nuzulahu, wa wassi' mudkhalahu, wa naqqihi minal-khataya kama yunaqqath-thawbul-abyadu minad-danas.",
+    meaning:
+      "O Allah, forgive him and have mercy upon him, pardon him and grant him peace, honor his resting place, widen his grave, and cleanse him of his sins as a white garment is cleansed of impurities.",
+  },
+  female: {
+    arabic:
+      "اللَّهُمَّ اغْفِرْ لَهَا وَارْحَمْهَا، وَعَافِهَا وَاعْفُ عَنْهَا، وَأَكْرِمْ نُزُلَهَا، وَوَسِّعْ مُدْخَلَهَا، وَنَقِّهَا مِنَ الْخَطَايَا كَمَا يُنَقَّى الثَّوْبُ الْأَبْيَضُ مِنَ الدَّنَسِ",
+    translit:
+      "Allahumma-ghfir laha warhamha, wa 'afiha wa'fu 'anha, wa akrim nuzulaha, wa wassi' mudkhalaha, wa naqqiha minal-khataya kama yunaqqath-thawbul-abyadu minad-danas.",
+    meaning:
+      "O Allah, forgive her and have mercy upon her, pardon her and grant her peace, honor her resting place, widen her grave, and cleanse her of her sins as a white garment is cleansed of impurities.",
+  },
+} as const;
+
+export function getDeviceId(): string {
+  const key = "quboor.deviceId";
+  let id = localStorage.getItem(key);
+  if (!id) {
+    id =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `d-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+    localStorage.setItem(key, id);
+  }
+  return id;
+}
+
+export const him = (p?: string) => (p === "female" ? "her" : "him");
+export const his = (p?: string) => (p === "female" ? "her" : "his");
+
+function yearOf(year: number | null | undefined, date: string | null | undefined) {
+  if (year) return year;
+  if (date) {
+    const y = new Date(date).getFullYear();
+    return Number.isNaN(y) ? null : y;
+  }
+  return null;
+}
+
+export function lifespan(m: Pick<Memorial, "birthYear" | "birthDate" | "passingYear" | "passingDate">) {
+  const b = yearOf(m.birthYear, m.birthDate);
+  const p = yearOf(m.passingYear, m.passingDate);
+  if (!b && !p) return "";
+  return `${b ?? "—"} – ${p ?? "—"}`;
+}
+
+export const fmt = (n: number | null | undefined) => (n ?? 0).toLocaleString("en-US");
+
+export function initials(name: string) {
+  return (
+    name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase())
+      .join("") || "Q"
+  );
+}
+
+export function memorialPath(id: number) {
+  return `/memorial/${id}`;
+}
+
+export function shareUrl(id: number) {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  return `${window.location.origin}${base}/memorial/${id}`;
+}
+
+export function asset(path: string) {
+  return `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${path}`;
+}

@@ -1,0 +1,858 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Quboor memorial platform API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: session
+    description: Lightweight creator session operations
+  - name: memorials
+    description: Public memorial browsing, discovery, and dua actions
+  - name: creator
+    description: Creator draft management, auto-save, and dashboard summary
+  - name: moderation
+    description: Moderator review and publishing workflow
+  - name: Storage
+    description: Object storage upload and serving endpoints
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /session:
+    get:
+      operationId: getCreatorSession
+      tags: [session]
+      summary: Get current creator session
+      responses:
+        "200":
+          description: Current session state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatorSession"
+    post:
+      operationId: signInCreator
+      tags: [session]
+      summary: Sign in as a creator with name and email
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatorSignInInput"
+      responses:
+        "200":
+          description: Signed in creator session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatorSession"
+        "400":
+          description: Invalid sign-in input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      operationId: signOutCreator
+      tags: [session]
+      summary: Sign out of creator session
+      responses:
+        "200":
+          description: Signed out session state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatorSession"
+
+  /memorials:
+    get:
+      operationId: listPublishedMemorials
+      tags: [memorials]
+      summary: List all published memorials with optional name search
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Optional search query to filter memorials by name or tribute
+      responses:
+        "200":
+          description: List of published memorials
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Memorial"
+    post:
+      operationId: createMemorialDraft
+      tags: [creator]
+      summary: Create a new memorial draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemorialInput"
+      responses:
+        "201":
+          description: Draft memorial created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Memorial"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Creator sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /memorials/stats:
+    get:
+      operationId: getCommunityStats
+      tags: [memorials]
+      summary: Get community-wide memorial and dua totals
+      responses:
+        "200":
+          description: Aggregate counts for the platform
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommunityStats"
+
+  /memorials/random:
+    get:
+      operationId: getRandomMemorial
+      tags: [memorials]
+      summary: Fetch a random published memorial
+      parameters:
+        - name: excludeId
+          in: query
+          required: false
+          schema:
+            type: integer
+          description: Optional memorial ID to exclude when browsing the next random memorial
+      responses:
+        "200":
+          description: A random published memorial
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Memorial"
+        "404":
+          description: No published memorials available
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /memorials/{id}:
+    get:
+      operationId: getMemorial
+      tags: [memorials]
+      summary: Get a single memorial by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Memorial details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Memorial"
+        "404":
+          description: Memorial not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    patch:
+      operationId: updateMemorial
+      tags: [creator]
+      summary: Auto-save or edit a memorial draft or returned page
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemorialUpdate"
+      responses:
+        "200":
+          description: Updated memorial
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Memorial"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Memorial not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+    delete:
+      operationId: deleteMemorial
+      tags: [creator]
+      summary: Delete a memorial draft
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Memorial not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /memorials/{id}/submit:
+    post:
+      operationId: submitMemorialForReview
+      tags: [creator]
+      summary: Submit a memorial draft for moderator review
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Memorial submitted for review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Memorial"
+        "400":
+          description: Missing required fields before submission
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Memorial not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /memorials/{id}/dua:
+    post:
+      operationId: makeDua
+      tags: [memorials]
+      summary: Record a dua made for a memorial (one per device per page per day)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MakeDuaInput"
+      responses:
+        "200":
+          description: Dua recorded or already counted today
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MakeDuaResult"
+        "404":
+          description: Memorial not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /memorials/{id}/dua-status/{deviceId}:
+    get:
+      operationId: getDuaStatus
+      tags: [memorials]
+      summary: Check if this device has already made dua for this memorial today
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Dua status for this device today
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DuaStatus"
+        "404":
+          description: Memorial not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /creator/memorials:
+    get:
+      operationId: listCreatorMemorials
+      tags: [creator]
+      summary: List all memorials created by the signed-in creator
+      responses:
+        "200":
+          description: Creator's memorials across all statuses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Memorial"
+
+  /creator/summary:
+    get:
+      operationId: getCreatorSummary
+      tags: [creator]
+      summary: Get creator dashboard summary and weekly dua digest
+      responses:
+        "200":
+          description: Creator summary metrics and recent dua digest
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatorSummary"
+
+  /moderation/memorials:
+    get:
+      operationId: listModerationQueue
+      tags: [moderation]
+      summary: List memorials for moderator review
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, changes_requested, published, all]
+      responses:
+        "200":
+          description: Memorials matching moderation filter
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Memorial"
+
+  /moderation/memorials/{id}/review:
+    post:
+      operationId: reviewMemorial
+      tags: [moderation]
+      summary: Approve a pending memorial or request changes with a note
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ModerationDecisionInput"
+      responses:
+        "200":
+          description: Updated memorial after moderator review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Memorial"
+        "400":
+          description: Invalid moderation decision
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Memorial not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /storage/uploads/request-url:
+    post:
+      tags: [Storage]
+      operationId: requestUploadUrl
+      summary: Request a presigned URL for file upload
+      description: |
+        Returns a presigned GCS URL for direct upload. The client sends JSON
+        metadata here, then uploads the file directly to the returned URL.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadUrlRequest"
+      responses:
+        "200":
+          description: Presigned upload URL generated.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadUrlResponse"
+        "400":
+          description: Missing or invalid required fields.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "500":
+          description: Failed to generate upload URL.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /storage/public-objects/{filePath}:
+    get:
+      tags: [Storage]
+      operationId: getPublicObject
+      summary: Serve a public asset from PUBLIC_OBJECT_SEARCH_PATHS
+      parameters:
+        - name: filePath
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Object content streamed with correct Content-Type.
+          content:
+            "*/*":
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: File not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "500":
+          description: Failed to serve public object.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /storage/objects/{objectPath}:
+    get:
+      tags: [Storage]
+      operationId: getStorageObject
+      summary: Serve an object entity from PRIVATE_OBJECT_DIR
+      parameters:
+        - name: objectPath
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Object content streamed with correct Content-Type.
+          content:
+            "*/*":
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Object not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "500":
+          description: Failed to serve object.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    CreatorSession:
+      type: object
+      required: [authenticated, name, email]
+      properties:
+        authenticated:
+          type: boolean
+        name:
+          type: ["string", "null"]
+        email:
+          type: ["string", "null"]
+
+    CreatorSignInInput:
+      type: object
+      required: [name, email]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        email:
+          type: string
+          minLength: 3
+
+    MemorialCause:
+      type: object
+      required: [name, url]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        url:
+          type: string
+          minLength: 1
+
+    Memorial:
+      type: object
+      required:
+        - id
+        - slug
+        - fullName
+        - pronoun
+        - birthYear
+        - passingYear
+        - birthDate
+        - passingDate
+        - relationship
+        - tribute
+        - photoUrl
+        - photoCropX
+        - photoCropY
+        - photoZoom
+        - causes
+        - status
+        - reviewNote
+        - creatorName
+        - creatorEmail
+        - duaCount
+        - duasThisWeek
+        - createdAt
+        - updatedAt
+        - publishedAt
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        fullName:
+          type: string
+        pronoun:
+          type: string
+          enum: [male, female]
+        birthYear:
+          type: ["integer", "null"]
+        passingYear:
+          type: ["integer", "null"]
+        birthDate:
+          type: ["string", "null"]
+        passingDate:
+          type: ["string", "null"]
+        relationship:
+          type: ["string", "null"]
+        tribute:
+          type: ["string", "null"]
+        photoUrl:
+          type: ["string", "null"]
+        photoCropX:
+          type: number
+        photoCropY:
+          type: number
+        photoZoom:
+          type: number
+        causes:
+          type: array
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/MemorialCause"
+        status:
+          type: string
+          enum: [draft, pending, published, changes_requested]
+        reviewNote:
+          type: ["string", "null"]
+        creatorName:
+          type: string
+        creatorEmail:
+          type: string
+        duaCount:
+          type: integer
+        duasThisWeek:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        publishedAt:
+          type: ["string", "null"]
+          format: date-time
+
+    MemorialInput:
+      type: object
+      properties:
+        fullName:
+          type: string
+        pronoun:
+          type: string
+          enum: [male, female]
+        birthYear:
+          type: ["integer", "null"]
+        passingYear:
+          type: ["integer", "null"]
+        birthDate:
+          type: ["string", "null"]
+        passingDate:
+          type: ["string", "null"]
+        relationship:
+          type: ["string", "null"]
+        tribute:
+          type: ["string", "null"]
+        photoUrl:
+          type: ["string", "null"]
+        photoCropX:
+          type: number
+        photoCropY:
+          type: number
+        photoZoom:
+          type: number
+        causes:
+          type: array
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/MemorialCause"
+
+    MemorialUpdate:
+      type: object
+      properties:
+        fullName:
+          type: string
+        pronoun:
+          type: string
+          enum: [male, female]
+        birthYear:
+          type: ["integer", "null"]
+        passingYear:
+          type: ["integer", "null"]
+        birthDate:
+          type: ["string", "null"]
+        passingDate:
+          type: ["string", "null"]
+        relationship:
+          type: ["string", "null"]
+        tribute:
+          type: ["string", "null"]
+        photoUrl:
+          type: ["string", "null"]
+        photoCropX:
+          type: number
+        photoCropY:
+          type: number
+        photoZoom:
+          type: number
+        causes:
+          type: array
+          maxItems: 3
+          items:
+            $ref: "#/components/schemas/MemorialCause"
+
+    MakeDuaInput:
+      type: object
+      required: [deviceId]
+      properties:
+        deviceId:
+          type: string
+          minLength: 1
+
+    MakeDuaResult:
+      type: object
+      required: [memorialId, duaCount, counted, message]
+      properties:
+        memorialId:
+          type: integer
+        duaCount:
+          type: integer
+        counted:
+          type: boolean
+        message:
+          type: string
+
+    DuaStatus:
+      type: object
+      required: [prayedToday, duaCount]
+      properties:
+        prayedToday:
+          type: boolean
+        duaCount:
+          type: integer
+
+    CommunityStats:
+      type: object
+      required: [publishedMemorials, totalDuasMade, duasToday, pendingReviewCount]
+      properties:
+        publishedMemorials:
+          type: integer
+        totalDuasMade:
+          type: integer
+        duasToday:
+          type: integer
+        pendingReviewCount:
+          type: integer
+
+    DuaActivityItem:
+      type: object
+      required: [memorialId, memorialName, countThisWeek, totalCount, lastDuaAt]
+      properties:
+        memorialId:
+          type: integer
+        memorialName:
+          type: string
+        countThisWeek:
+          type: integer
+        totalCount:
+          type: integer
+        lastDuaAt:
+          type: ["string", "null"]
+          format: date-time
+
+    CreatorSummary:
+      type: object
+      required:
+        - totalPages
+        - publishedCount
+        - pendingCount
+        - draftCount
+        - changesRequestedCount
+        - totalDuasAcrossPages
+        - duasThisWeekAcrossPages
+        - recentActivity
+      properties:
+        totalPages:
+          type: integer
+        publishedCount:
+          type: integer
+        pendingCount:
+          type: integer
+        draftCount:
+          type: integer
+        changesRequestedCount:
+          type: integer
+        totalDuasAcrossPages:
+          type: integer
+        duasThisWeekAcrossPages:
+          type: integer
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/DuaActivityItem"
+
+    ModerationDecisionInput:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [approve, request_changes]
+        reviewNote:
+          type: ["string", "null"]
+
+    UploadUrlRequest:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        size:
+          type: integer
+          minimum: 1
+        contentType:
+          type: string
+          minLength: 1
+
+    UploadUrlResponse:
+      type: object
+      required: [uploadURL, objectPath]
+      properties:
+        uploadURL:
+          type: string
+          format: uri
+        objectPath:
+          type: string
+        metadata:
+          $ref: "#/components/schemas/UploadUrlRequest"
