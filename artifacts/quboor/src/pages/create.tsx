@@ -20,6 +20,7 @@ import { SignInPanel } from "@/components/sign-in-panel";
 import { MemorialView } from "@/components/memorial-view";
 import { SharePanel } from "@/components/share-panel";
 import { formatJanazah } from "@/lib/quboor";
+import { track } from "@/lib/track";
 import { LaunchGoodCampaignSearch } from "@/components/launchgood-campaign-search";
 import { Portrait } from "@/components/portrait";
 import { Input } from "@/components/ui/input";
@@ -142,6 +143,14 @@ export default function CreatePage() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mutateRef = useRef(update.mutateAsync);
   mutateRef.current = update.mutateAsync;
+
+  const started = useRef(false);
+  useEffect(() => {
+    if (!id && !started.current) {
+      started.current = true;
+      track("page_started");
+    }
+  }, [id]);
 
   useEffect(() => {
     if (previousRouteId.current !== id) {

@@ -164,14 +164,14 @@ export async function seedInitialMemorials(): Promise<void> {
           { name: "Mercy Without Limits", url: "https://mwlimits.org" },
           { name: "Khan Academy Free Learning", url: "https://www.khanacademy.org" },
         ],
-        status: "pending",
+        status: "published",
         reviewNote: null,
         creatorName: "Nadia Haddad",
         creatorEmail: "nadia@example.com",
         duaCount: 0,
         createdAt: daysAgo(1),
         updatedAt: daysAgo(1),
-        publishedAt: null,
+        publishedAt: daysAgo(1),
       },
     ])
     .returning();

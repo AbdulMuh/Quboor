@@ -125,7 +125,7 @@ Legend: ✅ built · 🟡 partly · ⬜ not built.
 
 - Auth: ✅ `POST /api/auth/request-code`, ✅ `POST /api/auth/verify-code` (rate limited), ✅ `GET /api/session`, ✅ `DELETE /api/session`
 - Memorials: ✅ `POST /api/memorials` (signed-in; called at Publish), ✅ `PATCH /api/memorials/:id` (owner), ✅ `POST /api/memorials/:id/submit` (owner; publishes immediately; needs name, janazah time, location), ✅ `POST /api/memorials/:id/switch-mode` (owner; one way, funeral → memorial), ✅ `DELETE /api/memorials/:id` (owner)
-- Public: ✅ `GET /api/memorials?search=`, ✅ `GET /api/memorials/stats`, ✅ `GET /api/memorials/:id` (unpublished → 404 unless owner)
+- Public: ✅ `GET /api/memorials?search=` (published memorial-mode pages only; funeral pages are link-only), ✅ `GET /api/memorials/stats`, ✅ `GET /api/memorials/:id` (unpublished → 404 unless owner)
 - Dua: ✅ `POST /api/memorials/:id/dua` (body: deviceId, source `page`|`nearby`; one per device/page/day; rate limited; published only), ✅ `GET /api/memorials/:id/dua-status/:deviceId`
 - Creator: ✅ `GET /api/creator/memorials`, ✅ `GET /api/creator/summary`
 - Sharing: ✅ `GET /api/share/:id` (OG tags + forward), ✅ `GET /api/share/:id/card.png` (link previews + download, ~50–200 KB), ✅ `GET /api/share/:id/card.svg` (in-app preview)
@@ -144,7 +144,7 @@ Legend: ✅ built · 🟡 partly · ⬜ not built.
 - **Funeral → Memorial:** manual, owner only, one way, same link. Funeral details hide; causes show.
 - **Access control (server-enforced):** only the owner edits, publishes, switches, deletes or sees an unpublished page. Everyone else gets 404. Never rely on the UI hiding a button.
 - **Links:** every external link (causes, map) must be `http(s)`; open in a new tab with `rel="noopener noreferrer"`.
-- **Privacy:** phone numbers are never stored or returned (digest only). Burial place is public only with Nearby opt-in. Known gap: funeral pages currently appear in browse/search.
+- **Privacy:** phone numbers are never stored or returned (digest only). Burial place is public only with Nearby opt-in. Funeral pages are left out of browse/search (reachable by link only).
 
 ## Traction metrics
 
@@ -152,8 +152,9 @@ North star: **unique devices making dua per memorial page per week.**
 
 Helper: `artifacts/api-server/src/lib/events.ts` (`logEvent`, fire-and-forget). Logged by the server today:
 `page_created`, `share_tapped` (on publish), `mode_switched`, `dua_completed` (with source).
-Client events accepted by `POST /api/events` (generated `trackEvent`), **not yet called by any screen**:
-`page_started`, `page_viewed`, `dua_started`, `cause_clicked`, `nearby_opened`, `notification_read`.
+Client events go through `POST /api/events` via `track()` in `artifacts/quboor/src/lib/track.ts` (fire-and-forget).
+Wired: `page_started` (new create flow), `page_viewed` (public page), `cause_clicked` (memorial page cause links).
+Not yet wired: `dua_started`, `nearby_opened`, `notification_read`.
 
 Keep it simple: a few SQL queries or one `/admin/metrics` page. No third-party analytics.
 
@@ -225,7 +226,7 @@ publish → share page/card → dua (nearby) → one-per-day → switch mode →
 | Nearby API + page | ⬜ |
 | Notifications (write on dua + owner feed) | ⬜ |
 | "Give in their name" after Ameen | ⬜ |
-| Event logging (server) / client `trackEvent` calls | ✅ / ⬜ |
+| Event logging (server) / client `track()` calls | ✅ / 🟡 (page_started, page_viewed, cause_clicked) |
 | Rate limits (sign-in, dua, events) | ✅ (in-memory) |
 | One-command seed reset | ✅ |
 | Full path on two phones (deployed) | ⬜ |
@@ -235,8 +236,6 @@ publish → share page/card → dua (nearby) → one-per-day → switch mode →
 
 - Fixed demo code means anyone can sign in as any phone number. Demo only; never launch with it.
 - Rate limits and device ids are in-memory/client-side: fine for one instance and a demo.
-- Funeral pages appear in browse/search; the plan says they should be hidden.
-- Seeded page "Tariq Haddad" is `pending`, which nothing can publish any more. It's invisible: change it or ignore it.
 - Existing databases need `pnpm --filter @workspace/db run push` for the new columns/tables (additive). A DB that was ever pushed from `claude-wave1` also has `users`/`memorial_managers`/`manager_invites`; drizzle will offer to drop them. That's fine, they're unused.
 
 ## Out of scope for the MVP
