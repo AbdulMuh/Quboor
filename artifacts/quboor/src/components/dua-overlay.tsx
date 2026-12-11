@@ -7,20 +7,11 @@ import {
   getGetMemorialQueryKey,
   getGetDuaStatusQueryKey,
   getGetCommunityStatsQueryKey,
-  trackEvent,
   type Memorial,
   type MakeDuaResult,
 } from "@workspace/api-client-react";
 import { DUA, fmt, getDeviceId, him, his } from "@/lib/quboor";
-
-/** Metrics are fire-and-forget: they must never break or slow the dua flow. */
-function track(input: Parameters<typeof trackEvent>[0]) {
-  try {
-    trackEvent(input).catch(() => {});
-  } catch {
-    // ignore
-  }
-}
+import { track } from "@/lib/track";
 
 function isLaunchGood(url: string): boolean {
   try {
@@ -59,7 +50,7 @@ export function DuaOverlay({ open, onClose, memorial }: Props) {
     if (open) {
       setResult(null);
       setErr(null);
-      track({ name: "dua_started", memorialId: memorial.id, deviceId: getDeviceId(), source: "page" });
+      track("dua_started", { memorialId: memorial.id, source: "page" });
     }
     // Log once per opening, not when the memorial object refreshes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -186,7 +177,7 @@ export function DuaOverlay({ open, onClose, memorial }: Props) {
                               target="_blank"
                               rel="noopener noreferrer"
                               onClick={() =>
-                                track({ name: "cause_clicked", memorialId: memorial.id, deviceId: getDeviceId(), source: "after_ameen" })
+                                track("cause_clicked", { memorialId: memorial.id, source: "after_ameen" })
                               }
                               data-testid={`link-give-cause-${i}`}
                               className="flex items-center justify-between gap-4 rounded-2xl border border-white/15 px-5 py-3.5 transition-colors hover:bg-white/10"

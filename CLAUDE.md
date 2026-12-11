@@ -225,7 +225,7 @@ publish → share page/card → dua (nearby) → one-per-day → switch mode →
 | Nearby schema + seeded demo cemetery/graves | ✅ (ported) |
 | Nearby API + page | ⬜ |
 | Notifications (write on dua + owner feed) | ⬜ |
-| "Give in their name" after Ameen | ⬜ |
+| "Give in their name" after Ameen | ✅ (causes fade in under "Ameen."; `cause_clicked` source `after_ameen`) |
 | Event logging (server) / client `track()` calls | ✅ / 🟡 (page_started, page_viewed, cause_clicked) |
 | Rate limits (sign-in, dua, events) | ✅ (in-memory) |
 | One-command seed reset | ✅ |
