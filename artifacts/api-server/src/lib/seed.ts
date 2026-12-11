@@ -1,6 +1,29 @@
 import { sql } from "drizzle-orm";
 import { cemeteriesTable, db, duaLogsTable, memorialsTable } from "@workspace/db";
 import { logger } from "./logger";
+import { normalizeCreatorPhone, ownerIdForPhone } from "./session";
+
+/**
+ * The "family phone" in the demo signs in with this number (code 123456) and owns
+ * the seeded Amina Al-Mansoor page, so a graveside dua for her lands on that phone.
+ * Fictional number (555 range). The owner id is a digest keyed by SESSION_SECRET,
+ * so seed with the same SESSION_SECRET as the server that will serve the demo.
+ */
+export const DEMO_FAMILY_PHONE = process.env.DEMO_FAMILY_PHONE ?? "(555) 010-0001";
+
+function demoFamilyOwnerId(): string | null {
+  const phone = normalizeCreatorPhone(DEMO_FAMILY_PHONE);
+  if (!phone) {
+    logger.warn({ DEMO_FAMILY_PHONE }, "DEMO_FAMILY_PHONE is not a valid phone number; Amina keeps no owner");
+    return null;
+  }
+  try {
+    return ownerIdForPhone(phone);
+  } catch {
+    logger.warn("SESSION_SECRET is not set: the demo family phone will not own Amina's page");
+    return null;
+  }
+}
 
 /**
  * Wipes every table and re-seeds the known demo state:
@@ -29,6 +52,7 @@ export async function seedInitialMemorials(): Promise<void> {
   }
 
   logger.info("Seeding initial Quboor memorials");
+  const familyOwnerId = demoFamilyOwnerId();
 
   // One fictional demo cemetery. Labelled as demo data wherever it is shown.
   const [cemetery] = await db
@@ -80,7 +104,7 @@ export async function seedInitialMemorials(): Promise<void> {
         status: "published",
         reviewNote: null,
         creatorName: "Layla Al-Mansoor",
-        creatorEmail: "layla@example.com",
+        creatorEmail: familyOwnerId ?? "layla@example.com",
         duaCount: 1248,
         createdAt: daysAgo(30),
         updatedAt: daysAgo(29),

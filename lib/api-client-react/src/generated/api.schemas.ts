@@ -331,6 +331,56 @@ export interface DuaActivityItem {
   lastDuaAt: string | null;
 }
 
+export type NotificationItemMemorialPronoun = typeof NotificationItemMemorialPronoun[keyof typeof NotificationItemMemorialPronoun];
+
+
+export const NotificationItemMemorialPronoun = {
+  male: 'male',
+  female: 'female',
+} as const;
+
+/**
+ * dua_live is one dua; dua_summary counts a page's duas for one day.
+ */
+export type NotificationItemType = typeof NotificationItemType[keyof typeof NotificationItemType];
+
+
+export const NotificationItemType = {
+  dua_live: 'dua_live',
+  dua_summary: 'dua_summary',
+} as const;
+
+export interface NotificationItem {
+  id: number;
+  memorialId: number;
+  memorialName: string;
+  memorialPronoun: NotificationItemMemorialPronoun;
+  /** dua_live is one dua; dua_summary counts a page's duas for one day. */
+  type: NotificationItemType;
+  count: number;
+  /**
+     * Where the latest dua was made (page | nearby).
+     * @nullable
+     */
+  source: string | null;
+  /** Time of the latest dua this notification covers. */
+  at: string;
+  read: boolean;
+}
+
+export interface NotificationFeed {
+  unreadCount: number;
+  items: NotificationItem[];
+}
+
+export interface MarkNotificationsReadInput {
+  ids?: number[];
+}
+
+export interface NotificationReadResult {
+  unreadCount: number;
+}
+
 export interface CreatorSummary {
   totalPages: number;
   publishedCount: number;

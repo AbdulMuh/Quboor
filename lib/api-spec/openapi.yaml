@@ -583,6 +583,45 @@ paths:
               schema:
                 $ref: "#/components/schemas/CreatorSummary"
 
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: [creator]
+      summary: Dua notifications for the signed-in owner's pages (newest first)
+      description: Signed-out callers get an empty feed. Polled by the family's phone.
+      responses:
+        "200":
+          description: Notification feed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationFeed"
+
+  /notifications/read:
+    post:
+      operationId: markNotificationsRead
+      tags: [creator]
+      summary: Mark the owner's notifications as read (all, or the given ids)
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarkNotificationsReadInput"
+      responses:
+        "200":
+          description: Remaining unread count
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationReadResult"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
   /storage/uploads/request-url:
     post:
       tags: [Storage]
@@ -1061,6 +1100,61 @@ components:
         lastDuaAt:
           type: ["string", "null"]
           format: date-time
+
+    NotificationItem:
+      type: object
+      required: [id, memorialId, memorialName, memorialPronoun, type, count, source, at, read]
+      properties:
+        id:
+          type: integer
+        memorialId:
+          type: integer
+        memorialName:
+          type: string
+        memorialPronoun:
+          type: string
+          enum: [male, female]
+        type:
+          type: string
+          enum: [dua_live, dua_summary]
+          description: dua_live is one dua; dua_summary counts a page's duas for one day.
+        count:
+          type: integer
+        source:
+          type: ["string", "null"]
+          description: Where the latest dua was made (page | nearby).
+        at:
+          type: string
+          format: date-time
+          description: Time of the latest dua this notification covers.
+        read:
+          type: boolean
+
+    NotificationFeed:
+      type: object
+      required: [unreadCount, items]
+      properties:
+        unreadCount:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/NotificationItem"
+
+    MarkNotificationsReadInput:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: integer
+
+    NotificationReadResult:
+      type: object
+      required: [unreadCount]
+      properties:
+        unreadCount:
+          type: integer
 
     CreatorSummary:
       type: object

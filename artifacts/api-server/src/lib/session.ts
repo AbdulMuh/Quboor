@@ -27,7 +27,8 @@ export function normalizeCreatorPhone(value: string): string | null {
   return null;
 }
 
-function ownerIdForPhone(phone: string): string {
+/** Stable owner id for a normalised phone number. Depends on SESSION_SECRET. */
+export function ownerIdForPhone(phone: string): string {
   const digest = createHmac("sha256", getSessionSecret()).update(phone).digest("hex");
   return `phone:${digest}`;
 }

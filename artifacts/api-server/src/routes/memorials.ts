@@ -27,6 +27,7 @@ import {
 } from "@workspace/api-zod";
 import { readCreatorSession } from "../lib/session";
 import { logEvent } from "../lib/events";
+import { recordDuaNotification } from "../lib/notifications";
 import { rateLimitByIp } from "../lib/rateLimit";
 import {
   extractYear,
@@ -492,13 +493,24 @@ router.post("/memorials/:id/dua", duaLimit, async (req, res): Promise<void> => {
     source: body.data.source ?? "page",
   });
 
+  // The family's phone polls for this. A failure here must never undo the dua.
+  try {
+    await recordDuaNotification({
+      memorialId: updated.id,
+      mode: updated.mode,
+      source: body.data.source ?? "page",
+    });
+  } catch (err) {
+    req.log.error({ err }, "Failed to record dua notification");
+  }
+
   res.json(
     MakeDuaResponse.parse({
       memorialId: updated.id,
       duaCount: updated.duaCount,
       counted: true,
       message:
-        "Ameen. Your dua has been counted and shared with their family in their weekly summary.",
+        "Ameen. Your dua has been counted, and their family will be told.",
     }),
   );
 });

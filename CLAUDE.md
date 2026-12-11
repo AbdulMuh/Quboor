@@ -92,6 +92,7 @@ The API also seeds automatically on startup **if the memorials table is empty**.
 | `EVENT_HASH_SALT` | Salt for hashed device ids in `events` | any |
 | `ALLOW_SEED_RESET` | Needed for `pnpm run seed` when `NODE_ENV=production` | only when intended |
 | `LOG_LEVEL` | pino level | `info` |
+| `DEMO_FAMILY_PHONE` | Phone the demo "family phone" signs in with; the seed makes it the owner of Amina Al-Mansoor's page | `(555) 010-0001` (default) |
 
 The demo code `123456` is hard-coded in `routes/auth.ts`. Public URLs are derived from the request host (`x-forwarded-host`), so no base-URL variable is needed.
 
@@ -114,7 +115,7 @@ Defined in `lib/db/src/schema/`.
 - **memorials:** id, slug, fullName, pronoun, mode (`funeral` | `memorial`, new drafts start `funeral`), birthYear/passingYear, birthDate/passingDate, **janazahAt (text, wall-clock `YYYY-MM-DDTHH:mm`, no timezone; never convert it)**, janazahLocationName, janazahMapUrl, extraJanazahNotes, relationship, tribute, photoUrl + photoCropX/Y + photoZoom, causes (JSON, max 3), status (`draft` | `published`; `pending`/`changes_requested` are legacy), reviewNote (legacy), creatorName, creatorEmail (= owner id), duaCount, createdAt/updatedAt/publishedAt. **Nearby:** nearbyOptIn (default false), cemeteryId, burialSection, burialRow, burialPlot.
 - **dua_logs:** id, memorialId, deviceId, duaDate, source (`page` | `nearby`), createdAt. Unique on (memorialId, deviceId, duaDate).
 - **cemeteries:** id, googlePlaceId?, name, address?, lat, lng, isDemoData.
-- **notifications:** id, memorialId, type (`dua_summary` | `dua_live`), count, periodStart, periodEnd, readAt, createdAt. Table exists; nothing writes to it yet.
+- **notifications:** id, memorialId, type (`dua_live` | `dua_summary`), count, source (`page` | `nearby`, latest dua), periodStart, periodEnd (summaries: time of the latest dua), readAt, createdAt. One summary row per page per UTC day (partial unique index). Written by `lib/notifications.ts` on every counted dua.
 - **events:** id, name, memorialId (not an FK), deviceHash (salted), source, createdAt.
 
 Not in the model (cut for the hackathon): users, memorial managers, manager invites. One owner per page.
@@ -132,14 +133,14 @@ Legend: ✅ built · 🟡 partly · ⬜ not built.
 - LaunchGood: ✅ `GET /api/launchgood/campaigns?q=`, ✅ `GET /api/launchgood/campaigns/:id`
 - Metrics: ✅ `POST /api/events` (client events, allow-listed); server routes log their own. ⬜ metrics page/queries
 - Nearby: ⬜ `GET /api/nearby?cemeteryId=&section=&plot=` (opt-in only; tiers: same cemetery → same section → adjacent plot)
-- Notifications: ⬜ write a row on each dua; ⬜ `GET /api/notifications` for the owner (+ mark read)
+- Notifications: ✅ written on each counted dua, ✅ `GET /api/notifications` (owner's feed + unread count; signed-out → empty), ✅ `POST /api/notifications/read` (all or `ids`; logs `notification_read`)
 - Cemeteries: ⬜ `GET /api/cemeteries/search?q=` (Google Places, server-side). Optional: demo uses the seeded cemetery.
 
 ## Business rules
 
 - **Dua counter:** one per device, per page, per day. `deviceId` is an anonymous localStorage id, never personal data; hashed (salted) before it reaches `events`.
 - **Dua flow:** tap button → read dua (Arabic, transliteration, meaning, worded for him/her) → "Ameen" → counter +1 → family notified → gentle "You can also give in their name" with the page's causes.
-- **Notifications:** in-app on the owner's My Memorials; live in Funeral mode, summary otherwise. Polling is fine.
+- **Notifications:** in-app only (no push). **Live** row per dua for graveside duas (`source = nearby`) and for every dua in Funeral mode; otherwise one **daily summary** per page that counts up and turns unread again. The family's phone polls every 4 s (`NOTIFICATION_POLL_MS`): header bell with unread badge + a quiet toast on new activity (`components/notification-bell.tsx`), and a "Recent duas" list on My Memorials. Opening the bell marks all read.
 - **Nearby:** only memorials with `nearbyOptIn = true`. "I'm at the cemetery" is a toggle/picker in the demo (no GPS needed). Seeded graves are labelled demo data.
 - **Funeral → Memorial:** manual, owner only, one way, same link. Funeral details hide; causes show.
 - **Access control (server-enforced):** only the owner edits, publishes, switches, deletes or sees an unpublished page. Everyone else gets 404. Never rely on the UI hiding a button.
@@ -161,7 +162,7 @@ Keep it simple: a few SQL queries or one `/admin/metrics` page. No third-party a
 ## Repo ownership (avoid conflicts)
 
 - **Engineer A (family side):** `pages/create.tsx`, `my-memorials.tsx`, `components/sign-in-panel.tsx`, `share-panel.tsx`, `mode-switch-control.tsx`, `launchgood-campaign-search.tsx`; API `routes/auth.ts`, `share.ts`, `launchgood.ts`, `lib/launchgood.ts`
-- **Engineer B (visitor side):** `pages/home.tsx`, `memorial.tsx`, `components/dua-overlay.tsx`, `memorial-view.tsx`, Nearby page (new), notifications feed; API `lib/events.ts`, nearby/notifications/metrics routes
+- **Engineer B (visitor side):** `pages/home.tsx`, `memorial.tsx`, `components/dua-overlay.tsx`, `memorial-view.tsx`, Nearby page (new); API `lib/events.ts`, nearby/metrics routes. (Notifications were built on the family side in Wave 2: `lib/notifications.ts`, `routes/notifications.ts`, `components/notification-bell.tsx`.)
 - **Shared (one person at a time, announce first):** `lib/db/src/schema/*`, `lib/api-spec/openapi.yaml` (+ regenerated `lib/api-zod`, `lib/api-client-react`), `artifacts/api-server/src/lib/seed.ts`, `routes/memorials.ts`, `artifacts/quboor/src/index.css`, `App.tsx`, this file
 
 Change the schema and the OpenAPI spec first, in one small PR, then build against them.
@@ -199,6 +200,12 @@ Status: ⬜ the app still uses the original navy/amber palette. Re-pointing the 
 Demo rules: two real devices on the deployed URL; `pnpm run seed` before each run; recorded backup video; say once that
 cemetery data is seeded. The notification landing on the family phone is the emotional peak.
 
+**Family phone setup:** sign in as `(555) 010-0001` with `123456`. The seed makes that number the owner of the seeded
+**Amina Al-Mansoor** page (Nearby grave A-2-4), so a graveside dua for her shows up on that phone within ~5 s. The family
+phone creates the beat-1 page while signed in as the same number, so My Memorials shows both. Keep the app open with the
+screen on (no push notifications). **Run `pnpm run seed` with the same `SESSION_SECRET` as the deployed server** (the owner
+id is a digest keyed by it); on Replit, run it from the Shell where the secrets are set.
+
 ## Waves
 
 - **Wave 2 (Fri):** share card + preview, phone auth, funeral/memorial switch, Nearby, notifications. *Gate: full path on two phones.*
@@ -224,7 +231,7 @@ publish → share page/card → dua (nearby) → one-per-day → switch mode →
 | Dua loop (Arabic, Ameen, counter, one per device/day, source) | ✅ |
 | Nearby schema + seeded demo cemetery/graves | ✅ (ported) |
 | Nearby API + page | ⬜ |
-| Notifications (write on dua + owner feed) | ⬜ |
+| Notifications (write on dua + owner feed + toast) | ✅ API verified (live/summary, read, other owners isolated); UI built, not yet seen on a phone |
 | "Give in their name" after Ameen | ✅ (causes fade in under "Ameen."; `cause_clicked` source `after_ameen`) |
 | Event logging (server) / client `track()` calls | ✅ / 🟡 (page_started, page_viewed, cause_clicked) |
 | Rate limits (sign-in, dua, events) | ✅ (in-memory) |

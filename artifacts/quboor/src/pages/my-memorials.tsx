@@ -8,6 +8,8 @@ import {
   useListCreatorMemorials,
   getListCreatorMemorialsQueryKey,
   useGetCreatorSummary,
+  useListNotifications,
+  getListNotificationsQueryKey,
   getGetCreatorSummaryQueryKey,
   useDeleteMemorial,
   getGetCreatorSessionQueryKey,
@@ -23,6 +25,8 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { fmt, lifespan, shareUrl } from "@/lib/quboor";
 import { cn } from "@/lib/utils";
+import { NotificationList } from "@/components/notification-bell";
+import { NOTIFICATION_POLL_MS } from "@/lib/notifications";
 
 const STATUS: Record<Memorial["status"], { label: string; cls: string }> = {
   draft: { label: "Draft", cls: "bg-muted text-muted-foreground" },
@@ -56,6 +60,9 @@ function Dashboard({ name }: { name: string }) {
   const { toast } = useToast();
   const list = useListCreatorMemorials({ query: { queryKey: getListCreatorMemorialsQueryKey() } });
   const summary = useGetCreatorSummary({ query: { queryKey: getGetCreatorSummaryQueryKey() } });
+  const notifications = useListNotifications({
+    query: { queryKey: getListNotificationsQueryKey(), refetchInterval: NOTIFICATION_POLL_MS },
+  });
   const signOut = useSignOutCreator();
   const del = useDeleteMemorial();
 
@@ -111,6 +118,17 @@ function Dashboard({ name }: { name: string }) {
           </div>
         ))}
       </div>
+
+      <section className="mt-12" data-testid="section-recent-duas">
+        <p className="star-rule w-52 text-[11px] uppercase tracking-[0.3em]">Recent duas</p>
+        <div className="mt-5">
+          {notifications.isLoading ? (
+            <Skeleton className="h-16 w-full rounded-2xl bg-muted" />
+          ) : (
+            <NotificationList items={(notifications.data?.items ?? []).slice(0, 6)} />
+          )}
+        </div>
+      </section>
 
       {s && s.recentActivity.length > 0 && (
         <section className="mt-12">

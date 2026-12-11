@@ -690,6 +690,38 @@ export const GetCreatorSummaryResponse = zod.object({
 
 
 /**
+ * Signed-out callers get an empty feed. Polled by the family's phone.
+ * @summary Dua notifications for the signed-in owner's pages (newest first)
+ */
+export const ListNotificationsResponse = zod.object({
+  "unreadCount": zod.int(),
+  "items": zod.array(zod.object({
+  "id": zod.int(),
+  "memorialId": zod.int(),
+  "memorialName": zod.string(),
+  "memorialPronoun": zod.enum(['male', 'female']),
+  "type": zod.enum(['dua_live', 'dua_summary']).describe('dua_live is one dua; dua_summary counts a page\'s duas for one day.'),
+  "count": zod.int(),
+  "source": zod.string().nullable().describe('Where the latest dua was made (page | nearby).'),
+  "at": zod.coerce.date().describe('Time of the latest dua this notification covers.'),
+  "read": zod.boolean()
+}))
+})
+
+
+/**
+ * @summary Mark the owner's notifications as read (all, or the given ids)
+ */
+export const MarkNotificationsReadBody = zod.object({
+  "ids": zod.array(zod.int()).optional()
+})
+
+export const MarkNotificationsReadResponse = zod.object({
+  "unreadCount": zod.int()
+})
+
+
+/**
  * Returns a presigned GCS URL for direct upload. The client sends JSON
  * metadata here, then uploads the file directly to the returned URL.
  * @summary Request a presigned URL for file upload
