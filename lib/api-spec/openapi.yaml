@@ -410,8 +410,8 @@ paths:
     get:
       operationId: getLaunchGoodCampaignDetails
       tags: [memorials]
-      summary: Get a public LaunchGood campaign description
-      description: Fetches details only when a creator opens the campaign details panel.
+      summary: Get a public LaunchGood campaign story preview
+      description: Fetches the public plain-text campaign story server-side when a creator opens the details panel. The story may be unavailable; the client should keep the campaign link visible.
       parameters:
         - name: id
           in: path

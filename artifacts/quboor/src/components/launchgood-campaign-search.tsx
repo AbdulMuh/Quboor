@@ -251,10 +251,10 @@ function CampaignDetailsDisclosure({
         data-testid={`panel-campaign-details-${campaign.id}`}
       >
         {campaign.tagline && <p className="font-medium text-foreground">{campaign.tagline}</p>}
-        {details.isLoading && <p className="mt-1 text-muted-foreground" role="status">Loading campaign description…</p>}
+        {details.isLoading && <p className="mt-1 text-muted-foreground" role="status">Loading campaign story…</p>}
         {details.isError && (
           <p className="mt-1 text-muted-foreground" role="alert">
-            The full description is unavailable right now. You can still read the campaign on LaunchGood.
+            The story preview is unavailable right now. Open the campaign on LaunchGood to read its story.
           </p>
         )}
         {details.isSuccess && details.data.description && (
@@ -262,8 +262,10 @@ function CampaignDetailsDisclosure({
             {details.data.description}
           </p>
         )}
-        {details.isSuccess && !details.data.description && !campaign.tagline && (
-          <p className="mt-1 text-muted-foreground">No description is available for this campaign.</p>
+        {details.isSuccess && !details.data.description && (
+          <p className="mt-1 text-muted-foreground">
+            A story preview isn’t available for this campaign. Open the campaign on LaunchGood to read more.
+          </p>
         )}
         {details.isSuccess && details.data.descriptionTruncated && (
           <p className="mt-2 text-xs text-muted-foreground">Showing an excerpt. Open LaunchGood for the full story.</p>
@@ -275,7 +277,7 @@ function CampaignDetailsDisclosure({
           className="mt-2 inline-block text-xs font-medium text-primary underline-offset-4 hover:underline"
           data-testid={`link-launchgood-full-${campaign.id}`}
         >
-          Read full campaign on LaunchGood
+          Open campaign on LaunchGood
         </a>
       </div>
     </div>

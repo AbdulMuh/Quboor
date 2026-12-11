@@ -1536,8 +1536,8 @@ export const getGetLaunchGoodCampaignDetailsUrl = (id: string,) => {
 }
 
 /**
- * Fetches details only when a creator opens the campaign details panel.
- * @summary Get a public LaunchGood campaign description
+ * Fetches the public plain-text campaign story server-side when a creator opens the details panel. The story may be unavailable; the client should keep the campaign link visible.
+ * @summary Get a public LaunchGood campaign story preview
  */
 export const getLaunchGoodCampaignDetails = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<LaunchGoodCampaignDetails> => {
 
@@ -1584,8 +1584,8 @@ export type GetLaunchGoodCampaignDetailsQueryError = ErrorType<ErrorEnvelope>
 
 
 /**
- * Fetches details only when a creator opens the campaign details panel.
- * @summary Get a public LaunchGood campaign description
+ * Fetches the public plain-text campaign story server-side when a creator opens the details panel. The story may be unavailable; the client should keep the campaign link visible.
+ * @summary Get a public LaunchGood campaign story preview
  */
 export function useGetLaunchGoodCampaignDetails<TData = Awaited<ReturnType<typeof getLaunchGoodCampaignDetails>>, TError = ErrorType<ErrorEnvelope>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLaunchGoodCampaignDetails>>, TError, TData>> & Pick<
@@ -1598,8 +1598,8 @@ export function useGetLaunchGoodCampaignDetails<TData = Awaited<ReturnType<typeo
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Fetches details only when a creator opens the campaign details panel.
- * @summary Get a public LaunchGood campaign description
+ * Fetches the public plain-text campaign story server-side when a creator opens the details panel. The story may be unavailable; the client should keep the campaign link visible.
+ * @summary Get a public LaunchGood campaign story preview
  */
 export function useGetLaunchGoodCampaignDetails<TData = Awaited<ReturnType<typeof getLaunchGoodCampaignDetails>>, TError = ErrorType<ErrorEnvelope>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLaunchGoodCampaignDetails>>, TError, TData>> & Pick<
@@ -1612,16 +1612,16 @@ export function useGetLaunchGoodCampaignDetails<TData = Awaited<ReturnType<typeo
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Fetches details only when a creator opens the campaign details panel.
- * @summary Get a public LaunchGood campaign description
+ * Fetches the public plain-text campaign story server-side when a creator opens the details panel. The story may be unavailable; the client should keep the campaign link visible.
+ * @summary Get a public LaunchGood campaign story preview
  */
 export function useGetLaunchGoodCampaignDetails<TData = Awaited<ReturnType<typeof getLaunchGoodCampaignDetails>>, TError = ErrorType<ErrorEnvelope>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLaunchGoodCampaignDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * Fetches details only when a creator opens the campaign details panel.
- * @summary Get a public LaunchGood campaign description
+ * Fetches the public plain-text campaign story server-side when a creator opens the details panel. The story may be unavailable; the client should keep the campaign link visible.
+ * @summary Get a public LaunchGood campaign story preview
  */
 export function useGetLaunchGoodCampaignDetails<TData = Awaited<ReturnType<typeof getLaunchGoodCampaignDetails>>, TError = ErrorType<ErrorEnvelope>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLaunchGoodCampaignDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}

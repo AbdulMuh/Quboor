@@ -11,7 +11,7 @@ Quboor helps Muslim families create and share memorial pages, including Janazah 
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - Required secrets: `DATABASE_URL`, `SESSION_SECRET`
-- Optional LaunchGood search secrets: `LAUNCHGOOD_CLIENT_ID`, `LAUNCHGOOD_CLIENT_SECRET` for an app with the `campaigns:read` scope
+- Optional LaunchGood API secrets: `LAUNCHGOOD_CLIENT_ID`, `LAUNCHGOOD_CLIENT_SECRET` for an app with the `campaigns:read` scope
 
 ## Stack
 
@@ -34,7 +34,7 @@ Quboor helps Muslim families create and share memorial pages, including Janazah 
 
 - New memorial drafts start in Funeral mode; existing pages remain memorials, and owners can switch Funeral to Memorial one way.
 - Janazah date and time preserve the family's wall-clock input because the flow does not collect an event timezone.
-- LaunchGood search runs server-side and returns active campaigns only; Quboor stores links and never processes donations.
+- LaunchGood search and public story requests run server-side with `campaigns:read`; Quboor stores links and never processes donations. Public story text may be unavailable, so keep the direct campaign link visible.
 - Creator phone sign-in uses a signed session and keyed digest; raw phone numbers do not enter memorial records.
 
 ## Product
