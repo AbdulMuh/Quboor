@@ -28,6 +28,33 @@ export interface MemorialUpdate {
   photoCropX?: number;
   photoCropY?: number;
   photoZoom?: number;
+  /** @nullable */
+  janazahAt?: Date | null;
+  /** @nullable */
+  janazahTimezone?: string | null;
+  /** @nullable */
+  janazahLocationName?: string | null;
+  /** @nullable */
+  janazahMapUrl?: string | null;
+  /** @nullable */
+  extraJanazahNotes?: string | null;
+  /** @nullable */
+  familyMessage?: string | null;
+  /** @nullable */
+  expensesUrl?: string | null;
+  /** @nullable */
+  expensesTarget?: number | null;
+  /** @nullable */
+  expensesRaised?: number | null;
+  nearbyOptIn?: boolean;
+  /** @nullable */
+  cemeteryId?: number | null;
+  /** @nullable */
+  burialSection?: string | null;
+  /** @nullable */
+  burialRow?: string | null;
+  /** @nullable */
+  burialPlot?: string | null;
   /** @maxItems 3 */
   causes?: MemorialCause[];
 }

@@ -28,7 +28,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
-const STEPS = ["Sign in", "Their details", "A photo", "Causes", "Preview", "Submit"];
+const STEPS = ["Begin", "Their details", "A photo", "Causes", "Preview", "Share"];
 
 interface Form {
   fullName: string;
@@ -99,7 +99,7 @@ export default function CreatePage() {
   const [form, setForm] = useState<Form>(EMPTY);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
-  const memorial = useGetMemorial(id ?? 0, { query: { enabled: !!id && authed, queryKey: getGetMemorialQueryKey(id ?? 0) } });
+  const memorial = useGetMemorial(id ?? 0, { query: { enabled: !!id, queryKey: getGetMemorialQueryKey(id ?? 0) } });
   const createDraft = useCreateMemorialDraft();
   const update = useUpdateMemorial();
   const submit = useSubmitMemorialForReview();
@@ -155,7 +155,9 @@ export default function CreatePage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const continueFromSignIn = () => {
+  // No sign-in to start: the draft lives on this device until the creator verifies
+  // their phone at the last step, when the server hands it to their account.
+  const beginPage = () => {
     if (id) { void go(2); return; }
     createDraft.mutate(
       { data: { fullName: "", pronoun: "male", causes: [] } },
@@ -171,7 +173,7 @@ export default function CreatePage() {
     );
   };
 
-  const effectiveStep = !authed ? 1 : step;
+  const effectiveStep = step;
   const status = memorial.data?.status;
   const missing = [!form.fullName.trim() && "their full name", !yr(form.passingDate, form.passingYear) && "the year they passed"].filter(Boolean) as string[];
 
@@ -187,7 +189,17 @@ export default function CreatePage() {
     });
   };
 
-  if (session.isLoading || (id && authed && memorial.isLoading)) {
+  if (id && memorial.isError) {
+    return (
+      <div className="mx-auto max-w-md px-5 py-20 text-center" data-testid="status-draft-unavailable">
+        <h2 className="font-display text-3xl text-primary">We can't open this draft</h2>
+        <p className="mt-3 text-muted-foreground">It may belong to another device or account. If it's yours, sign in with the phone number you used.</p>
+        <Link href="/create" className="mt-8 inline-block rounded-full bg-primary px-7 py-3 text-primary-foreground">Start a new page</Link>
+      </div>
+    );
+  }
+
+  if (session.isLoading || (id && memorial.isLoading)) {
     return <div className="mx-auto max-w-5xl px-5 py-16"><Skeleton className="h-8 w-64 bg-muted" /><Skeleton className="mt-8 h-80 w-full rounded-3xl bg-muted" /></div>;
   }
 
@@ -203,8 +215,8 @@ export default function CreatePage() {
               const active = n === effectiveStep;
               return (
                 <li key={s}>
-                  <button disabled={!id || !authed || n === 1} onClick={() => go(n)} data-testid={`button-step-${n}`}
-                    className={cn("flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-sm transition-colors", active ? "text-primary" : "text-muted-foreground", id && authed && n !== 1 && "hover:bg-muted/60")}>
+                  <button disabled={!id || n === 1} onClick={() => go(n)} data-testid={`button-step-${n}`}
+                    className={cn("flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-sm transition-colors", active ? "text-primary" : "text-muted-foreground", id && n !== 1 && "hover:bg-muted/60")}>
                     <span className={cn("grid h-7 w-7 place-items-center rounded-full border text-xs transition-all", active ? "border-primary bg-primary text-primary-foreground" : done ? "border-accent bg-accent/15 text-[hsl(30_70%_32%)]" : "border-border")}>
                       {done ? <Check className="h-3.5 w-3.5" /> : n}
                     </span>
@@ -218,7 +230,7 @@ export default function CreatePage() {
             {STEPS.map((_, i) => <span key={i} className={cn("h-1 flex-1 rounded-full transition-colors", i < effectiveStep ? "bg-accent" : "bg-border")} />)}
           </div>
           <p className="mt-2 text-sm md:hidden">Step {effectiveStep} of 6 · {STEPS[effectiveStep - 1]}</p>
-          {id && authed && (
+          {id && (
             <p className="mt-6 text-xs text-muted-foreground" data-testid="status-autosave">
               {saveState === "saving" ? "Saving…" : saveState === "saved" ? "Draft saved" : saveState === "error" ? "Couldn't save — will retry" : "Saves as you write"}
             </p>
@@ -236,20 +248,22 @@ export default function CreatePage() {
               initial={{ opacity: 0, x: dir * 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir * -24 }}
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
               {effectiveStep === 1 && (
-                authed ? (
-                  <div className="max-w-md">
-                    <h2 className="font-display text-4xl text-primary">Welcome back, {session.data?.name?.split(" ")[0]}</h2>
-                    <p className="mt-3 text-muted-foreground">You're signed in as {session.data?.email}. Your draft will save to your account as you go.</p>
-                    <div className="mt-8 flex flex-wrap gap-3">
-                      <button onClick={continueFromSignIn} disabled={createDraft.isPending} className="rounded-full bg-primary px-7 py-3 text-primary-foreground disabled:opacity-60" data-testid="button-continue-signed-in">
-                        {createDraft.isPending ? "Preparing…" : "Begin"}
-                      </button>
+                <div className="max-w-md">
+                  <h2 className="font-display text-4xl text-primary">{authed ? `Welcome back, ${session.data?.name?.split(" ")[0] ?? ""}` : "Create a page to remember them"}</h2>
+                  <p className="mt-3 text-muted-foreground">
+                    {authed
+                      ? "Your draft will save to your account as you go."
+                      : "Start right away. We only ask for your phone number at the end, when you're ready to share."}
+                  </p>
+                  <div className="mt-8 flex flex-wrap gap-3">
+                    <button onClick={beginPage} disabled={createDraft.isPending} className="rounded-full bg-primary px-7 py-3 text-primary-foreground disabled:opacity-60" data-testid="button-continue-signed-in">
+                      {createDraft.isPending ? "Preparing…" : "Begin"}
+                    </button>
+                    {authed && (
                       <button onClick={() => signOut.mutate(undefined, { onSuccess: (d) => qc.setQueryData(getGetCreatorSessionQueryKey(), d) })} className="rounded-full px-5 py-3 text-sm text-muted-foreground hover:text-foreground" data-testid="button-not-you">Not you? Sign out</button>
-                    </div>
+                    )}
                   </div>
-                ) : (
-                  <div className="max-w-md"><SignInPanel /></div>
-                )
+                </div>
               )}
 
               {effectiveStep === 2 && (
@@ -318,6 +332,10 @@ export default function CreatePage() {
                     <h2 className="font-display text-4xl text-primary">This page is live</h2>
                     <Link href={`/memorial/${id}`} className="mt-6 inline-block rounded-full bg-primary px-7 py-3 text-primary-foreground" data-testid="link-view-live">View live page</Link>
                   </div>
+                ) : !authed ? (
+                  <div className="max-w-md" data-testid="step-share-signin">
+                    <SignInPanel title="One last step" subtitle="Verify your phone number to share this page. It lets you come back to edit it and receive dua updates. We never show it publicly." />
+                  </div>
                 ) : (
                   <StepFrame title="Ready to share" sub="Every page is read by a person before it goes live, to keep this place safe and dignified.">
                     <ul className="space-y-2 rounded-2xl border border-border bg-card p-5 text-sm">
@@ -337,7 +355,7 @@ export default function CreatePage() {
             </motion.div>
           </AnimatePresence>
 
-          {authed && id && effectiveStep > 1 && !(effectiveStep === 6) && (
+          {id && effectiveStep > 1 && !(effectiveStep === 6) && (
             <div className="mt-12 flex items-center justify-between border-t border-border pt-6">
               <button onClick={() => go(effectiveStep - 1)} disabled={effectiveStep === 2} className="rounded-full px-5 py-2.5 text-sm text-muted-foreground hover:text-foreground disabled:opacity-0" data-testid="button-back">Back</button>
               <div className="flex gap-2">
@@ -346,23 +364,10 @@ export default function CreatePage() {
               </div>
             </div>
           )}
-          {/* Signed-out users on step 1 continue automatically once signed in */}
-          <AutoContinue authed={authed} id={id} step={effectiveStep} onReady={continueFromSignIn} pending={createDraft.isPending} />
         </section>
       </div>
     </div>
   );
-}
-
-function AutoContinue({ authed, id, step, onReady, pending }: { authed: boolean; id: number | null; step: number; onReady: () => void; pending: boolean }) {
-  const wasAuthed = useRef(authed);
-  const cb = useRef(onReady);
-  cb.current = onReady;
-  useEffect(() => {
-    if (!wasAuthed.current && authed && step === 1 && !pending) cb.current();
-    wasAuthed.current = authed;
-  }, [authed, id, step, pending]);
-  return null;
 }
 
 function StepFrame({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {

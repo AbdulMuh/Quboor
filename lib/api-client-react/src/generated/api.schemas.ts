@@ -18,14 +18,7 @@ export interface CreatorSession {
   /** @nullable */
   name: string | null;
   /** @nullable */
-  email: string | null;
-}
-
-export interface CreatorSignInInput {
-  /** @minLength 1 */
-  name: string;
-  /** @minLength 3 */
-  email: string;
+  phone: string | null;
 }
 
 export interface ReviewerSession {
@@ -98,9 +91,36 @@ export interface Memorial {
   /** @nullable */
   reviewNote: string | null;
   creatorName: string;
-  creatorEmail: string;
   duaCount: number;
   duasThisWeek: number;
+  mode: MemorialMode;
+  /** @nullable */
+  janazahAt: Date | null;
+  /** @nullable */
+  janazahTimezone: string | null;
+  /** @nullable */
+  janazahLocationName: string | null;
+  /** @nullable */
+  janazahMapUrl: string | null;
+  /** @nullable */
+  extraJanazahNotes: string | null;
+  /** @nullable */
+  familyMessage: string | null;
+  /** @nullable */
+  expensesUrl: string | null;
+  /** @nullable */
+  expensesTarget: number | null;
+  /** @nullable */
+  expensesRaised: number | null;
+  nearbyOptIn: boolean;
+  /** @nullable */
+  cemeteryId: number | null;
+  /** @nullable */
+  burialSection: string | null;
+  /** @nullable */
+  burialRow: string | null;
+  /** @nullable */
+  burialPlot: string | null;
   createdAt: string;
   updatedAt: string;
   /** @nullable */
@@ -135,6 +155,34 @@ export interface MemorialInput {
   photoCropX?: number;
   photoCropY?: number;
   photoZoom?: number;
+  mode?: MemorialMode;
+  /** @nullable */
+  janazahAt?: Date | null;
+  /** @nullable */
+  janazahTimezone?: string | null;
+  /** @nullable */
+  janazahLocationName?: string | null;
+  /** @nullable */
+  janazahMapUrl?: string | null;
+  /** @nullable */
+  extraJanazahNotes?: string | null;
+  /** @nullable */
+  familyMessage?: string | null;
+  /** @nullable */
+  expensesUrl?: string | null;
+  /** @nullable */
+  expensesTarget?: number | null;
+  /** @nullable */
+  expensesRaised?: number | null;
+  nearbyOptIn?: boolean;
+  /** @nullable */
+  cemeteryId?: number | null;
+  /** @nullable */
+  burialSection?: string | null;
+  /** @nullable */
+  burialRow?: string | null;
+  /** @nullable */
+  burialPlot?: string | null;
   /** @maxItems 3 */
   causes?: MemorialCause[];
 }
@@ -167,6 +215,33 @@ export interface MemorialUpdate {
   photoCropX?: number;
   photoCropY?: number;
   photoZoom?: number;
+  /** @nullable */
+  janazahAt?: Date | null;
+  /** @nullable */
+  janazahTimezone?: string | null;
+  /** @nullable */
+  janazahLocationName?: string | null;
+  /** @nullable */
+  janazahMapUrl?: string | null;
+  /** @nullable */
+  extraJanazahNotes?: string | null;
+  /** @nullable */
+  familyMessage?: string | null;
+  /** @nullable */
+  expensesUrl?: string | null;
+  /** @nullable */
+  expensesTarget?: number | null;
+  /** @nullable */
+  expensesRaised?: number | null;
+  nearbyOptIn?: boolean;
+  /** @nullable */
+  cemeteryId?: number | null;
+  /** @nullable */
+  burialSection?: string | null;
+  /** @nullable */
+  burialRow?: string | null;
+  /** @nullable */
+  burialPlot?: string | null;
   /** @maxItems 3 */
   causes?: MemorialCause[];
 }
@@ -174,6 +249,8 @@ export interface MemorialUpdate {
 export interface MakeDuaInput {
   /** @minLength 1 */
   deviceId: string;
+  /** Where the dua was made. Defaults to page. */
+  source?: MakeDuaInputSource;
 }
 
 export interface MakeDuaResult {
@@ -268,3 +345,66 @@ export const ListModerationQueueStatus = {
   all: 'all',
 } as const;
 
+export type MemorialMode = (typeof MemorialMode)[keyof typeof MemorialMode];
+
+export const MemorialMode = {
+  funeral: 'funeral',
+  memorial: 'memorial',
+} as const;
+
+export type MakeDuaInputSource = (typeof MakeDuaInputSource)[keyof typeof MakeDuaInputSource];
+
+export const MakeDuaInputSource = {
+  page: 'page',
+  nearby: 'nearby',
+} as const;
+
+export interface RequestCodeInput {
+  /** @minLength 7 */
+  phone: string;
+}
+
+export interface RequestCodeResult {
+  sent: boolean;
+  /** True when no SMS is sent and the fixed test code applies. */
+  testMode: boolean;
+}
+
+export interface VerifyCodeInput {
+  /** @minLength 7 */
+  phone: string;
+  /**
+   * @minLength 4
+   * @maxLength 8
+   */
+  code: string;
+  /** Display name, used on first sign-in. */
+  name?: string;
+}
+
+export interface SwitchModeInput {
+  mode: MemorialMode;
+}
+
+export type TrackEventInputName = (typeof TrackEventInputName)[keyof typeof TrackEventInputName];
+
+export const TrackEventInputName = {
+  page_started: 'page_started',
+  share_tapped: 'share_tapped',
+  page_viewed: 'page_viewed',
+  dua_started: 'dua_started',
+  nearby_opened: 'nearby_opened',
+  cause_clicked: 'cause_clicked',
+  expenses_clicked: 'expenses_clicked',
+  notification_read: 'notification_read',
+} as const;
+
+export interface TrackEventInput {
+  name: TrackEventInputName;
+  /** @nullable */
+  memorialId?: number | null;
+  /** @nullable */
+  deviceId?: string | null;
+  /** @nullable */
+  source?: string | null;
+}

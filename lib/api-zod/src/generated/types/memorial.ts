@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { MemorialCause } from './memorialCause';
+import type { MemorialMode } from './memorialMode';
 import type { MemorialPronoun } from './memorialPronoun';
 import type { MemorialStatus } from './memorialStatus';
 
@@ -37,9 +38,36 @@ export interface Memorial {
   /** @nullable */
   reviewNote: string | null;
   creatorName: string;
-  creatorEmail: string;
   duaCount: number;
   duasThisWeek: number;
+  mode: MemorialMode;
+  /** @nullable */
+  janazahAt: Date | null;
+  /** @nullable */
+  janazahTimezone: string | null;
+  /** @nullable */
+  janazahLocationName: string | null;
+  /** @nullable */
+  janazahMapUrl: string | null;
+  /** @nullable */
+  extraJanazahNotes: string | null;
+  /** @nullable */
+  familyMessage: string | null;
+  /** @nullable */
+  expensesUrl: string | null;
+  /** @nullable */
+  expensesTarget: number | null;
+  /** @nullable */
+  expensesRaised: number | null;
+  nearbyOptIn: boolean;
+  /** @nullable */
+  cemeteryId: number | null;
+  /** @nullable */
+  burialSection: string | null;
+  /** @nullable */
+  burialRow: string | null;
+  /** @nullable */
+  burialPlot: string | null;
   createdAt: Date;
   updatedAt: Date;
   /** @nullable */

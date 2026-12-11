@@ -41,7 +41,9 @@ router.get("/moderation/memorials", async (req, res): Promise<void> => {
           .orderBy(desc(memorialsTable.updatedAt));
 
   const weeklyMap = await getWeeklyDuaCounts(rows.map((r) => r.id));
-  const payload = rows.map((r) => formatMemorial(r, weeklyMap.get(r.id) ?? 0));
+  const payload = rows.map((r) =>
+    formatMemorial(r, weeklyMap.get(r.id) ?? 0, { includePrivate: true }),
+  );
 
   res.json(ListModerationQueueResponse.parse(payload));
 });
@@ -105,7 +107,7 @@ router.post("/moderation/memorials/:id/review", async (req, res): Promise<void> 
   const weeklyMap = await getWeeklyDuaCounts([updated.id]);
   res.json(
     ReviewMemorialResponse.parse(
-      formatMemorial(updated, weeklyMap.get(updated.id) ?? 0),
+      formatMemorial(updated, weeklyMap.get(updated.id) ?? 0, { includePrivate: true }),
     ),
   );
 });

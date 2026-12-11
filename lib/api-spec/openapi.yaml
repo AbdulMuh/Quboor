@@ -11,7 +11,11 @@ tags:
   - name: health
     description: Health operations
   - name: session
-    description: Lightweight creator session operations
+    description: Creator session (read / sign out)
+  - name: auth
+    description: Phone number + one-time code sign-in for creators and managers
+  - name: events
+    description: Traction metrics event logging
   - name: memorials
     description: Public memorial browsing, discovery, and dua actions
   - name: creator
@@ -47,29 +51,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CreatorSession"
-    post:
-      operationId: signInCreator
-      tags: [session]
-      summary: Sign in as a creator with name and email
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreatorSignInInput"
-      responses:
-        "200":
-          description: Signed in creator session
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/CreatorSession"
-        "400":
-          description: Invalid sign-in input
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
     delete:
       operationId: signOutCreator
       tags: [session]
@@ -81,6 +62,77 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CreatorSession"
+
+  /auth/request-code:
+    post:
+      operationId: requestCode
+      tags: [auth]
+      summary: Request a one-time sign-in code for a phone number
+      description: >
+        Test mode (no SMS provider yet): nothing is sent and the code is the fixed
+        AUTH_TEST_CODE (default 123456). Rate limited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestCodeInput"
+      responses:
+        "200":
+          description: Code requested
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestCodeResult"
+        "400":
+          description: Invalid phone number
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "429":
+          description: Too many attempts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /auth/verify-code:
+    post:
+      operationId: verifyCode
+      tags: [auth]
+      summary: Verify the code, sign in, and claim any drafts started on this device
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyCodeInput"
+      responses:
+        "200":
+          description: Signed-in creator session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatorSession"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "401":
+          description: Wrong code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "429":
+          description: Too many attempts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
 
   /reviewer/session:
     get:
@@ -330,6 +382,70 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "404":
           description: Memorial not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /memorials/{id}/switch-mode:
+    post:
+      operationId: switchMemorialMode
+      tags: [creator]
+      summary: Switch a page between funeral and memorial mode (owner only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SwitchModeInput"
+      responses:
+        "200":
+          description: Updated memorial. The link does not change.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Memorial"
+        "401":
+          description: Not signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "403":
+          description: Only the owner can switch modes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Memorial not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /events:
+    post:
+      operationId: trackEvent
+      tags: [events]
+      summary: Log a client-side traction event (allow-listed names only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TrackEventInput"
+      responses:
+        "204":
+          description: Logged
+        "400":
+          description: Unknown event name
           content:
             application/json:
               schema:
@@ -612,25 +728,69 @@ components:
 
     CreatorSession:
       type: object
-      required: [authenticated, name, email]
+      required: [authenticated, name, phone]
       properties:
         authenticated:
           type: boolean
         name:
           type: ["string", "null"]
-        email:
+        phone:
           type: ["string", "null"]
 
-    CreatorSignInInput:
+    RequestCodeInput:
       type: object
-      required: [name, email]
+      required: [phone]
+      properties:
+        phone:
+          type: string
+          minLength: 7
+
+    RequestCodeResult:
+      type: object
+      required: [sent, testMode]
+      properties:
+        sent:
+          type: boolean
+        testMode:
+          type: boolean
+          description: True when no SMS is sent and the fixed test code applies.
+
+    VerifyCodeInput:
+      type: object
+      required: [phone, code]
+      properties:
+        phone:
+          type: string
+          minLength: 7
+        code:
+          type: string
+          minLength: 4
+          maxLength: 8
+        name:
+          type: string
+          description: Display name, used on first sign-in.
+
+    SwitchModeInput:
+      type: object
+      required: [mode]
+      properties:
+        mode:
+          type: string
+          enum: [funeral, memorial]
+
+    TrackEventInput:
+      type: object
+      required: [name]
       properties:
         name:
           type: string
-          minLength: 1
-        email:
-          type: string
-          minLength: 3
+          enum: [page_started, share_tapped, page_viewed, dua_started, nearby_opened, cause_clicked, expenses_clicked, notification_read]
+        memorialId:
+          type: ["integer", "null"]
+        deviceId:
+          type: ["string", "null"]
+        source:
+          type: ["string", "null"]
 
     ReviewerSession:
       type: object
@@ -689,8 +849,22 @@ components:
         - status
         - reviewNote
         - creatorName
-        - creatorEmail
         - duaCount
+        - mode
+        - janazahAt
+        - janazahTimezone
+        - janazahLocationName
+        - janazahMapUrl
+        - extraJanazahNotes
+        - familyMessage
+        - expensesUrl
+        - expensesTarget
+        - expensesRaised
+        - nearbyOptIn
+        - cemeteryId
+        - burialSection
+        - burialRow
+        - burialPlot
         - duasThisWeek
         - createdAt
         - updatedAt
@@ -737,10 +911,40 @@ components:
           type: ["string", "null"]
         creatorName:
           type: string
-        creatorEmail:
-          type: string
         duaCount:
           type: integer
+        mode:
+          type: string
+          enum: [funeral, memorial]
+        janazahAt:
+          type: ["string", "null"]
+          format: date-time
+        janazahTimezone:
+          type: ["string", "null"]
+        janazahLocationName:
+          type: ["string", "null"]
+        janazahMapUrl:
+          type: ["string", "null"]
+        extraJanazahNotes:
+          type: ["string", "null"]
+        familyMessage:
+          type: ["string", "null"]
+        expensesUrl:
+          type: ["string", "null"]
+        expensesTarget:
+          type: ["integer", "null"]
+        expensesRaised:
+          type: ["integer", "null"]
+        nearbyOptIn:
+          type: boolean
+        cemeteryId:
+          type: ["integer", "null"]
+        burialSection:
+          type: ["string", "null"]
+        burialRow:
+          type: ["string", "null"]
+        burialPlot:
+          type: ["string", "null"]
         duasThisWeek:
           type: integer
         createdAt:
@@ -786,6 +990,38 @@ components:
           maxItems: 3
           items:
             $ref: "#/components/schemas/MemorialCause"
+        mode:
+          type: string
+          enum: [funeral, memorial]
+        janazahAt:
+          type: ["string", "null"]
+          format: date-time
+        janazahTimezone:
+          type: ["string", "null"]
+        janazahLocationName:
+          type: ["string", "null"]
+        janazahMapUrl:
+          type: ["string", "null"]
+        extraJanazahNotes:
+          type: ["string", "null"]
+        familyMessage:
+          type: ["string", "null"]
+        expensesUrl:
+          type: ["string", "null"]
+        expensesTarget:
+          type: ["integer", "null"]
+        expensesRaised:
+          type: ["integer", "null"]
+        nearbyOptIn:
+          type: boolean
+        cemeteryId:
+          type: ["integer", "null"]
+        burialSection:
+          type: ["string", "null"]
+        burialRow:
+          type: ["string", "null"]
+        burialPlot:
+          type: ["string", "null"]
 
     MemorialUpdate:
       type: object
@@ -820,6 +1056,35 @@ components:
           maxItems: 3
           items:
             $ref: "#/components/schemas/MemorialCause"
+        janazahAt:
+          type: ["string", "null"]
+          format: date-time
+        janazahTimezone:
+          type: ["string", "null"]
+        janazahLocationName:
+          type: ["string", "null"]
+        janazahMapUrl:
+          type: ["string", "null"]
+        extraJanazahNotes:
+          type: ["string", "null"]
+        familyMessage:
+          type: ["string", "null"]
+        expensesUrl:
+          type: ["string", "null"]
+        expensesTarget:
+          type: ["integer", "null"]
+        expensesRaised:
+          type: ["integer", "null"]
+        nearbyOptIn:
+          type: boolean
+        cemeteryId:
+          type: ["integer", "null"]
+        burialSection:
+          type: ["string", "null"]
+        burialRow:
+          type: ["string", "null"]
+        burialPlot:
+          type: ["string", "null"]
 
     MakeDuaInput:
       type: object
@@ -828,6 +1093,10 @@ components:
         deviceId:
           type: string
           minLength: 1
+        source:
+          type: string
+          enum: [page, nearby]
+          description: Where the dua was made. Defaults to page.
 
     MakeDuaResult:
       type: object

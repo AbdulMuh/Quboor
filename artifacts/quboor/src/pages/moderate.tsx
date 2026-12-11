@@ -284,7 +284,7 @@ export default function Moderate() {
                     <div><dt className="text-muted-foreground">Years</dt><dd>{lifespan(sel) || "—"}</dd></div>
                     <div><dt className="text-muted-foreground">Pronoun</dt><dd>{sel.pronoun === "female" ? "Her" : "Him"}</dd></div>
                     <div><dt className="text-muted-foreground">Relationship</dt><dd>{sel.relationship || "—"}</dd></div>
-                    <div><dt className="text-muted-foreground">Creator</dt><dd className="truncate">{sel.creatorName} · {sel.creatorEmail}</dd></div>
+                    <div><dt className="text-muted-foreground">Creator</dt><dd className="truncate">{sel.creatorName || "Not yet signed"}</dd></div>
                   </dl>
                   <p className="mt-5 text-sm text-muted-foreground">Tribute</p>
                   <p className="font-display text-xl italic">{sel.tribute ? `“${sel.tribute}”` : "No tribute"}</p>

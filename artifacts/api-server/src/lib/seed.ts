@@ -1,6 +1,23 @@
 import { sql } from "drizzle-orm";
-import { db, duaLogsTable, memorialsTable } from "@workspace/db";
+import { cemeteriesTable, db, duaLogsTable, memorialsTable } from "@workspace/db";
 import { logger } from "./logger";
+
+/**
+ * Wipes every table and re-seeds the known demo state:
+ *   pnpm run seed        (from the repo root)
+ * Never runs automatically. Refuses to run in production unless ALLOW_SEED_RESET=true.
+ */
+export async function resetAndSeed(): Promise<void> {
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_SEED_RESET !== "true") {
+    throw new Error(
+      "Refusing to reset the database in production. Set ALLOW_SEED_RESET=true to override.",
+    );
+  }
+  await db.execute(
+    sql`TRUNCATE TABLE events, notifications, manager_invites, memorial_managers, dua_logs, memorials, cemeteries, users RESTART IDENTITY CASCADE`,
+  );
+  await seedInitialMemorials();
+}
 
 export async function seedInitialMemorials(): Promise<void> {
   const [existing] = await db
@@ -12,6 +29,18 @@ export async function seedInitialMemorials(): Promise<void> {
   }
 
   logger.info("Seeding initial Quboor memorials");
+
+  // One fictional demo cemetery. Labelled as demo data wherever it is shown.
+  const [cemetery] = await db
+    .insert(cemeteriesTable)
+    .values({
+      name: "Garden of Peace Cemetery (demo)",
+      address: "Fictional demo data, not a real place",
+      lat: 32.7555,
+      lng: -97.3308,
+      isDemoData: true,
+    })
+    .returning();
 
   const now = new Date();
   const daysAgo = (n: number) => new Date(now.getTime() - n * 24 * 60 * 60 * 1000);
@@ -41,6 +70,13 @@ export async function seedInitialMemorials(): Promise<void> {
         ],
         status: "published",
         reviewNote: null,
+        mode: "memorial",
+        nearbyOptIn: true,
+        hiddenFromSearch: false,
+        cemeteryId: cemetery.id,
+        burialSection: "A",
+        burialRow: "1",
+        burialPlot: "4",
         creatorName: "Layla Al-Mansoor",
         creatorEmail: "layla@example.com",
         duaCount: 1248,
@@ -69,6 +105,13 @@ export async function seedInitialMemorials(): Promise<void> {
         ],
         status: "published",
         reviewNote: null,
+        mode: "memorial",
+        nearbyOptIn: true,
+        hiddenFromSearch: false,
+        cemeteryId: cemetery.id,
+        burialSection: "A",
+        burialRow: "1",
+        burialPlot: "5",
         creatorName: "Omar Ibrahim",
         creatorEmail: "omar@example.com",
         duaCount: 842,
@@ -97,6 +140,13 @@ export async function seedInitialMemorials(): Promise<void> {
         ],
         status: "published",
         reviewNote: null,
+        mode: "memorial",
+        nearbyOptIn: true,
+        hiddenFromSearch: false,
+        cemeteryId: cemetery.id,
+        burialSection: "A",
+        burialRow: "2",
+        burialPlot: "1",
         creatorName: "Zainab Siddiqui",
         creatorEmail: "zainab@example.com",
         duaCount: 519,
@@ -125,6 +175,13 @@ export async function seedInitialMemorials(): Promise<void> {
         ],
         status: "pending",
         reviewNote: null,
+        mode: "memorial",
+        nearbyOptIn: true,
+        hiddenFromSearch: false,
+        cemeteryId: cemetery.id,
+        burialSection: "B",
+        burialRow: "1",
+        burialPlot: "2",
         creatorName: "Nadia Haddad",
         creatorEmail: "nadia@example.com",
         duaCount: 0,

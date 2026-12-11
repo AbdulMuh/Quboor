@@ -4,10 +4,12 @@ import {
   text,
   integer,
   real,
+  boolean,
   timestamp,
   jsonb,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+import { cemeteriesTable } from "./cemeteries";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -32,10 +34,38 @@ export const memorialsTable = pgTable("memorials", {
   photoCropY: real("photo_crop_y").notNull().default(50),
   photoZoom: real("photo_zoom").notNull().default(1),
   causes: jsonb("causes").$type<MemorialCauseRecord[]>().notNull().default([]),
+  // "funeral" (days 0-3) or "memorial" (after). Seeded pages are memorials.
+  mode: text("mode").notNull().default("memorial"),
+  // draft | pending | published | changes_requested  ("published" == CLAUDE.md "live")
   status: text("status").notNull().default("draft"),
   reviewNote: text("review_note"),
-  creatorName: text("creator_name").notNull(),
-  creatorEmail: text("creator_email").notNull(),
+  creatorName: text("creator_name").notNull().default(""),
+  // Legacy (pre phone sign-in). Nullable and never returned by the API.
+  creatorEmail: text("creator_email"),
+
+  // Funeral mode
+  janazahAt: timestamp("janazah_at", { withTimezone: true }),
+  janazahTimezone: text("janazah_timezone"), // IANA, e.g. "America/Chicago"
+  janazahLocationName: text("janazah_location_name"),
+  janazahMapUrl: text("janazah_map_url"),
+  extraJanazahNotes: text("extra_janazah_notes"),
+  familyMessage: text("family_message"),
+  expensesUrl: text("expenses_url"), // LaunchGood / charity link-out only
+  expensesTarget: integer("expenses_target"), // self-reported / demo
+  expensesRaised: integer("expenses_raised"), // self-reported / demo
+
+  // Nearby (graveside). Opt-in, off by default.
+  nearbyOptIn: boolean("nearby_opt_in").notNull().default(false),
+  cemeteryId: integer("cemetery_id").references(() => cemeteriesTable.id, {
+    onDelete: "set null",
+  }),
+  burialSection: text("burial_section"),
+  burialRow: text("burial_row"),
+  burialPlot: text("burial_plot"),
+
+  // Funeral pages stay out of search engines by default.
+  hiddenFromSearch: boolean("hidden_from_search").notNull().default(true),
+  updatedBy: text("updated_by"),
   duaCount: integer("dua_count").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -51,6 +81,8 @@ export const duaLogsTable = pgTable(
       .references(() => memorialsTable.id, { onDelete: "cascade" }),
     deviceId: text("device_id").notNull(),
     duaDate: text("dua_date").notNull(),
+    // "page" (made on the memorial page) or "nearby" (made at the cemetery)
+    source: text("source").notNull().default("page"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

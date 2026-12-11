@@ -23,28 +23,44 @@ export const HealthCheckResponse = zod.object({
 export const GetCreatorSessionResponse = zod.object({
   "authenticated": zod.boolean(),
   "name": zod.string().nullable(),
-  "email": zod.string().nullable()
+  "phone": zod.string().nullable()
 })
 
 
 /**
- * @summary Sign in as a creator with name and email
+ * @summary Request a one-time sign-in code for a phone number
  */
-export const signInCreatorBodyNameMin = 1;
+export const requestCodeBodyPhoneMin = 7;
 
-export const signInCreatorBodyEmailMin = 3;
-
-
-
-export const SignInCreatorBody = zod.object({
-  "name": zod.string().min(signInCreatorBodyNameMin),
-  "email": zod.string().min(signInCreatorBodyEmailMin)
+export const RequestCodeBody = zod.object({
+  "phone": zod.string().min(requestCodeBodyPhoneMin)
 })
 
-export const SignInCreatorResponse = zod.object({
+export const RequestCodeResponse = zod.object({
+  "sent": zod.boolean(),
+  "testMode": zod.boolean().describe('True when no SMS is sent and the fixed test code applies.')
+})
+
+
+/**
+ * @summary Verify the code, sign in, and claim any drafts started on this device
+ */
+export const verifyCodeBodyPhoneMin = 7;
+
+export const verifyCodeBodyCodeMin = 4;
+
+export const verifyCodeBodyCodeMax = 8;
+
+export const VerifyCodeBody = zod.object({
+  "phone": zod.string().min(verifyCodeBodyPhoneMin),
+  "code": zod.string().min(verifyCodeBodyCodeMin).max(verifyCodeBodyCodeMax),
+  "name": zod.string().optional().describe('Display name, used on first sign-in.')
+})
+
+export const VerifyCodeResponse = zod.object({
   "authenticated": zod.boolean(),
   "name": zod.string().nullable(),
-  "email": zod.string().nullable()
+  "phone": zod.string().nullable()
 })
 
 
@@ -54,7 +70,7 @@ export const SignInCreatorResponse = zod.object({
 export const SignOutCreatorResponse = zod.object({
   "authenticated": zod.boolean(),
   "name": zod.string().nullable(),
-  "email": zod.string().nullable()
+  "phone": zod.string().nullable()
 })
 
 
@@ -139,9 +155,23 @@ export const ListPublishedMemorialsResponseItem = zod.object({
   "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
   "reviewNote": zod.string().nullable(),
   "creatorName": zod.string(),
-  "creatorEmail": zod.string(),
   "duaCount": zod.int(),
   "duasThisWeek": zod.int(),
+  "mode": zod.enum(['funeral', 'memorial']),
+  "janazahAt": zod.coerce.date().nullable(),
+  "janazahTimezone": zod.string().nullable(),
+  "janazahLocationName": zod.string().nullable(),
+  "janazahMapUrl": zod.string().nullable(),
+  "extraJanazahNotes": zod.string().nullable(),
+  "familyMessage": zod.string().nullable(),
+  "expensesUrl": zod.string().nullable(),
+  "expensesTarget": zod.int().nullable(),
+  "expensesRaised": zod.int().nullable(),
+  "nearbyOptIn": zod.boolean(),
+  "cemeteryId": zod.int().nullable(),
+  "burialSection": zod.string().nullable(),
+  "burialRow": zod.string().nullable(),
+  "burialPlot": zod.string().nullable(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "publishedAt": zod.coerce.date().nullable()
@@ -161,6 +191,7 @@ export const createMemorialDraftBodyCausesMax = 3;
 
 
 export const CreateMemorialDraftBody = zod.object({
+  "mode": zod.enum(['funeral', 'memorial']).optional(),
   "fullName": zod.string().optional(),
   "pronoun": zod.enum(['male', 'female']).optional(),
   "birthYear": zod.int().nullish(),
@@ -173,6 +204,20 @@ export const CreateMemorialDraftBody = zod.object({
   "photoCropX": zod.number().optional(),
   "photoCropY": zod.number().optional(),
   "photoZoom": zod.number().optional(),
+  "janazahAt": zod.coerce.date().nullish(),
+  "janazahTimezone": zod.string().nullish(),
+  "janazahLocationName": zod.string().nullish(),
+  "janazahMapUrl": zod.string().nullish(),
+  "extraJanazahNotes": zod.string().nullish(),
+  "familyMessage": zod.string().nullish(),
+  "expensesUrl": zod.string().nullish(),
+  "expensesTarget": zod.int().nullish(),
+  "expensesRaised": zod.int().nullish(),
+  "nearbyOptIn": zod.boolean().optional(),
+  "cemeteryId": zod.int().nullish(),
+  "burialSection": zod.string().nullish(),
+  "burialRow": zod.string().nullish(),
+  "burialPlot": zod.string().nullish(),
   "causes": zod.array(zod.object({
   "name": zod.string().min(createMemorialDraftBodyCausesItemNameMin),
   "url": zod.string().min(createMemorialDraftBodyCausesItemUrlMin)
@@ -209,9 +254,23 @@ export const CreateMemorialDraftResponse = zod.object({
   "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
   "reviewNote": zod.string().nullable(),
   "creatorName": zod.string(),
-  "creatorEmail": zod.string(),
   "duaCount": zod.int(),
   "duasThisWeek": zod.int(),
+  "mode": zod.enum(['funeral', 'memorial']),
+  "janazahAt": zod.coerce.date().nullable(),
+  "janazahTimezone": zod.string().nullable(),
+  "janazahLocationName": zod.string().nullable(),
+  "janazahMapUrl": zod.string().nullable(),
+  "extraJanazahNotes": zod.string().nullable(),
+  "familyMessage": zod.string().nullable(),
+  "expensesUrl": zod.string().nullable(),
+  "expensesTarget": zod.int().nullable(),
+  "expensesRaised": zod.int().nullable(),
+  "nearbyOptIn": zod.boolean(),
+  "cemeteryId": zod.int().nullable(),
+  "burialSection": zod.string().nullable(),
+  "burialRow": zod.string().nullable(),
+  "burialPlot": zod.string().nullable(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "publishedAt": zod.coerce.date().nullable()
@@ -266,9 +325,23 @@ export const GetRandomMemorialResponse = zod.object({
   "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
   "reviewNote": zod.string().nullable(),
   "creatorName": zod.string(),
-  "creatorEmail": zod.string(),
   "duaCount": zod.int(),
   "duasThisWeek": zod.int(),
+  "mode": zod.enum(['funeral', 'memorial']),
+  "janazahAt": zod.coerce.date().nullable(),
+  "janazahTimezone": zod.string().nullable(),
+  "janazahLocationName": zod.string().nullable(),
+  "janazahMapUrl": zod.string().nullable(),
+  "extraJanazahNotes": zod.string().nullable(),
+  "familyMessage": zod.string().nullable(),
+  "expensesUrl": zod.string().nullable(),
+  "expensesTarget": zod.int().nullable(),
+  "expensesRaised": zod.int().nullable(),
+  "nearbyOptIn": zod.boolean(),
+  "cemeteryId": zod.int().nullable(),
+  "burialSection": zod.string().nullable(),
+  "burialRow": zod.string().nullable(),
+  "burialPlot": zod.string().nullable(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "publishedAt": zod.coerce.date().nullable()
@@ -312,9 +385,23 @@ export const GetMemorialResponse = zod.object({
   "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
   "reviewNote": zod.string().nullable(),
   "creatorName": zod.string(),
-  "creatorEmail": zod.string(),
   "duaCount": zod.int(),
   "duasThisWeek": zod.int(),
+  "mode": zod.enum(['funeral', 'memorial']),
+  "janazahAt": zod.coerce.date().nullable(),
+  "janazahTimezone": zod.string().nullable(),
+  "janazahLocationName": zod.string().nullable(),
+  "janazahMapUrl": zod.string().nullable(),
+  "extraJanazahNotes": zod.string().nullable(),
+  "familyMessage": zod.string().nullable(),
+  "expensesUrl": zod.string().nullable(),
+  "expensesTarget": zod.int().nullable(),
+  "expensesRaised": zod.int().nullable(),
+  "nearbyOptIn": zod.boolean(),
+  "cemeteryId": zod.int().nullable(),
+  "burialSection": zod.string().nullable(),
+  "burialRow": zod.string().nullable(),
+  "burialPlot": zod.string().nullable(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "publishedAt": zod.coerce.date().nullable()
@@ -349,6 +436,20 @@ export const UpdateMemorialBody = zod.object({
   "photoCropX": zod.number().optional(),
   "photoCropY": zod.number().optional(),
   "photoZoom": zod.number().optional(),
+  "janazahAt": zod.coerce.date().nullish(),
+  "janazahTimezone": zod.string().nullish(),
+  "janazahLocationName": zod.string().nullish(),
+  "janazahMapUrl": zod.string().nullish(),
+  "extraJanazahNotes": zod.string().nullish(),
+  "familyMessage": zod.string().nullish(),
+  "expensesUrl": zod.string().nullish(),
+  "expensesTarget": zod.int().nullish(),
+  "expensesRaised": zod.int().nullish(),
+  "nearbyOptIn": zod.boolean().optional(),
+  "cemeteryId": zod.int().nullish(),
+  "burialSection": zod.string().nullish(),
+  "burialRow": zod.string().nullish(),
+  "burialPlot": zod.string().nullish(),
   "causes": zod.array(zod.object({
   "name": zod.string().min(updateMemorialBodyCausesItemNameMin),
   "url": zod.string().min(updateMemorialBodyCausesItemUrlMin)
@@ -385,9 +486,23 @@ export const UpdateMemorialResponse = zod.object({
   "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
   "reviewNote": zod.string().nullable(),
   "creatorName": zod.string(),
-  "creatorEmail": zod.string(),
   "duaCount": zod.int(),
   "duasThisWeek": zod.int(),
+  "mode": zod.enum(['funeral', 'memorial']),
+  "janazahAt": zod.coerce.date().nullable(),
+  "janazahTimezone": zod.string().nullable(),
+  "janazahLocationName": zod.string().nullable(),
+  "janazahMapUrl": zod.string().nullable(),
+  "extraJanazahNotes": zod.string().nullable(),
+  "familyMessage": zod.string().nullable(),
+  "expensesUrl": zod.string().nullable(),
+  "expensesTarget": zod.int().nullable(),
+  "expensesRaised": zod.int().nullable(),
+  "nearbyOptIn": zod.boolean(),
+  "cemeteryId": zod.int().nullable(),
+  "burialSection": zod.string().nullable(),
+  "burialRow": zod.string().nullable(),
+  "burialPlot": zod.string().nullable(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "publishedAt": zod.coerce.date().nullable()
@@ -441,12 +556,51 @@ export const SubmitMemorialForReviewResponse = zod.object({
   "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
   "reviewNote": zod.string().nullable(),
   "creatorName": zod.string(),
-  "creatorEmail": zod.string(),
   "duaCount": zod.int(),
   "duasThisWeek": zod.int(),
+  "mode": zod.enum(['funeral', 'memorial']),
+  "janazahAt": zod.coerce.date().nullable(),
+  "janazahTimezone": zod.string().nullable(),
+  "janazahLocationName": zod.string().nullable(),
+  "janazahMapUrl": zod.string().nullable(),
+  "extraJanazahNotes": zod.string().nullable(),
+  "familyMessage": zod.string().nullable(),
+  "expensesUrl": zod.string().nullable(),
+  "expensesTarget": zod.int().nullable(),
+  "expensesRaised": zod.int().nullable(),
+  "nearbyOptIn": zod.boolean(),
+  "cemeteryId": zod.int().nullable(),
+  "burialSection": zod.string().nullable(),
+  "burialRow": zod.string().nullable(),
+  "burialPlot": zod.string().nullable(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "publishedAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary Switch a page between funeral and memorial mode (owner only)
+ */
+export const SwitchMemorialModeParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const SwitchMemorialModeBody = zod.object({
+  "mode": zod.enum(['funeral', 'memorial'])
+})
+
+export const SwitchMemorialModeResponse = SubmitMemorialForReviewResponse
+
+
+/**
+ * @summary Log a client-side traction event (allow-listed names only)
+ */
+export const TrackEventBody = zod.object({
+  "name": zod.enum(['page_started', 'share_tapped', 'page_viewed', 'dua_started', 'nearby_opened', 'cause_clicked', 'expenses_clicked', 'notification_read']),
+  "memorialId": zod.int().nullish(),
+  "deviceId": zod.string().nullish(),
+  "source": zod.string().nullish()
 })
 
 
@@ -462,6 +616,7 @@ export const makeDuaBodyDeviceIdMin = 1;
 
 
 export const MakeDuaBody = zod.object({
+  "source": zod.enum(['page', 'nearby']).optional().describe('Where the dua was made. Defaults to page.'),
   "deviceId": zod.string().min(makeDuaBodyDeviceIdMin)
 })
 
@@ -520,9 +675,23 @@ export const ListCreatorMemorialsResponseItem = zod.object({
   "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
   "reviewNote": zod.string().nullable(),
   "creatorName": zod.string(),
-  "creatorEmail": zod.string(),
   "duaCount": zod.int(),
   "duasThisWeek": zod.int(),
+  "mode": zod.enum(['funeral', 'memorial']),
+  "janazahAt": zod.coerce.date().nullable(),
+  "janazahTimezone": zod.string().nullable(),
+  "janazahLocationName": zod.string().nullable(),
+  "janazahMapUrl": zod.string().nullable(),
+  "extraJanazahNotes": zod.string().nullable(),
+  "familyMessage": zod.string().nullable(),
+  "expensesUrl": zod.string().nullable(),
+  "expensesTarget": zod.int().nullable(),
+  "expensesRaised": zod.int().nullable(),
+  "nearbyOptIn": zod.boolean(),
+  "cemeteryId": zod.int().nullable(),
+  "burialSection": zod.string().nullable(),
+  "burialRow": zod.string().nullable(),
+  "burialPlot": zod.string().nullable(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "publishedAt": zod.coerce.date().nullable()
@@ -588,9 +757,23 @@ export const ListModerationQueueResponseItem = zod.object({
   "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
   "reviewNote": zod.string().nullable(),
   "creatorName": zod.string(),
-  "creatorEmail": zod.string(),
   "duaCount": zod.int(),
   "duasThisWeek": zod.int(),
+  "mode": zod.enum(['funeral', 'memorial']),
+  "janazahAt": zod.coerce.date().nullable(),
+  "janazahTimezone": zod.string().nullable(),
+  "janazahLocationName": zod.string().nullable(),
+  "janazahMapUrl": zod.string().nullable(),
+  "extraJanazahNotes": zod.string().nullable(),
+  "familyMessage": zod.string().nullable(),
+  "expensesUrl": zod.string().nullable(),
+  "expensesTarget": zod.int().nullable(),
+  "expensesRaised": zod.int().nullable(),
+  "nearbyOptIn": zod.boolean(),
+  "cemeteryId": zod.int().nullable(),
+  "burialSection": zod.string().nullable(),
+  "burialRow": zod.string().nullable(),
+  "burialPlot": zod.string().nullable(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "publishedAt": zod.coerce.date().nullable()
@@ -640,9 +823,23 @@ export const ReviewMemorialResponse = zod.object({
   "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
   "reviewNote": zod.string().nullable(),
   "creatorName": zod.string(),
-  "creatorEmail": zod.string(),
   "duaCount": zod.int(),
   "duasThisWeek": zod.int(),
+  "mode": zod.enum(['funeral', 'memorial']),
+  "janazahAt": zod.coerce.date().nullable(),
+  "janazahTimezone": zod.string().nullable(),
+  "janazahLocationName": zod.string().nullable(),
+  "janazahMapUrl": zod.string().nullable(),
+  "extraJanazahNotes": zod.string().nullable(),
+  "familyMessage": zod.string().nullable(),
+  "expensesUrl": zod.string().nullable(),
+  "expensesTarget": zod.int().nullable(),
+  "expensesRaised": zod.int().nullable(),
+  "nearbyOptIn": zod.boolean(),
+  "cemeteryId": zod.int().nullable(),
+  "burialSection": zod.string().nullable(),
+  "burialRow": zod.string().nullable(),
+  "burialPlot": zod.string().nullable(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "publishedAt": zod.coerce.date().nullable()

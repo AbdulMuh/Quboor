@@ -44,7 +44,7 @@ export default function MyMemorials() {
         <div className="dusk arch hidden min-h-[420px] items-end p-10 text-[hsl(38_45%_92%)] md:flex">
           <p className="font-display text-3xl italic leading-snug">“When a person dies, their deeds end — except three…”</p>
         </div>
-        <SignInPanel title="Return to your memorials" subtitle="Sign in with the name and email you used, to see your pages and who has made dua this week." />
+        <SignInPanel title="Return to your memorials" subtitle="Verify your phone number to see your pages and who has made dua this week." />
       </div>
     );
   }

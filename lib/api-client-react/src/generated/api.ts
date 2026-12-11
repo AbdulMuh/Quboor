@@ -27,7 +27,6 @@ import type {
 import type {
   CommunityStats,
   CreatorSession,
-  CreatorSignInInput,
   CreatorSummary,
   DuaStatus,
   ErrorEnvelope,
@@ -308,78 +307,6 @@ export function useGetCreatorSession<TData = Awaited<ReturnType<typeof getCreato
 
 
 
-
-export const getSignInCreatorUrl = () => {
-
-
-
-
-  return `/api/session`
-}
-
-/**
- * @summary Sign in as a creator with name and email
- */
-export const signInCreator = async (creatorSignInInput: CreatorSignInInput, options?: Parameters<typeof customFetch>[1]): Promise<CreatorSession> => {
-
-  return customFetch<CreatorSession>(getSignInCreatorUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(creatorSignInInput)
-  }
-);}
-
-
-
-
-
-export const getSignInCreatorMutationKey = () => ['signInCreator'] as const;
-
-export const getSignInCreatorMutationOptions = <TError = ErrorType<ErrorEnvelope>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signInCreator>>, TError,SignInCreatorMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof signInCreator>>, TError,SignInCreatorMutationVariables, TContext> => {
-
-const mutationKey = getSignInCreatorMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof signInCreator>>, SignInCreatorMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  signInCreator(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type SignInCreatorMutationResult = NonNullable<Awaited<ReturnType<typeof signInCreator>>>
-    export type SignInCreatorMutationBody = BodyType<CreatorSignInInput>
-    export type SignInCreatorMutationError = ErrorType<ErrorEnvelope>
-    export type SignInCreatorMutationVariables = {data: BodyType<CreatorSignInInput>}
-
-    /** @summary Sign in as a creator with name and email */
-export const useSignInCreator = <TError = ErrorType<ErrorEnvelope>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signInCreator>>, TError,SignInCreatorMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof signInCreator>>,
-        TError,
-        SignInCreatorMutationVariables,
-        TContext
-      > => {
-      return useMutation(getSignInCreatorMutationOptions(options), queryClient);
-    }
 
 export const getSignOutCreatorUrl = () => {
 

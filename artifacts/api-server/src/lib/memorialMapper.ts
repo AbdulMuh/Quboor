@@ -50,7 +50,18 @@ export async function getWeeklyDuaCounts(
   return result;
 }
 
-export function formatMemorial(row: MemorialRow, duasThisWeek: number) {
+export interface FormatOptions {
+  /** Managers and reviewers see everything, including burial details. */
+  includePrivate?: boolean;
+}
+
+export function formatMemorial(
+  row: MemorialRow,
+  duasThisWeek: number,
+  opts: FormatOptions = {},
+) {
+  // Privacy: burial place is only public if the family opted in to Nearby.
+  const showBurial = Boolean(opts.includePrivate) || row.nearbyOptIn;
   return {
     id: row.id,
     slug: row.slug,
@@ -70,9 +81,23 @@ export function formatMemorial(row: MemorialRow, duasThisWeek: number) {
     status: row.status as "draft" | "pending" | "published" | "changes_requested",
     reviewNote: row.reviewNote ?? null,
     creatorName: row.creatorName,
-    creatorEmail: row.creatorEmail,
     duaCount: row.duaCount,
     duasThisWeek,
+    mode: row.mode === "funeral" ? ("funeral" as const) : ("memorial" as const),
+    janazahAt: row.janazahAt ?? null,
+    janazahTimezone: row.janazahTimezone ?? null,
+    janazahLocationName: row.janazahLocationName ?? null,
+    janazahMapUrl: row.janazahMapUrl ?? null,
+    extraJanazahNotes: row.extraJanazahNotes ?? null,
+    familyMessage: row.familyMessage ?? null,
+    expensesUrl: row.expensesUrl ?? null,
+    expensesTarget: row.expensesTarget ?? null,
+    expensesRaised: row.expensesRaised ?? null,
+    nearbyOptIn: row.nearbyOptIn,
+    cemeteryId: showBurial ? (row.cemeteryId ?? null) : null,
+    burialSection: showBurial ? (row.burialSection ?? null) : null,
+    burialRow: showBurial ? (row.burialRow ?? null) : null,
+    burialPlot: showBurial ? (row.burialPlot ?? null) : null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     publishedAt: row.publishedAt ?? null,
