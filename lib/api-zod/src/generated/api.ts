@@ -97,6 +97,16 @@ export const GetMemorialShareCardResponse = zod.unknown()
 
 
 /**
+ * @summary PNG share card with QR code (used for link previews and downloads)
+ */
+export const GetMemorialShareCardPngParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const GetMemorialShareCardPngResponse = zod.unknown()
+
+
+/**
  * @summary List all published memorials with optional name search
  */
 export const ListPublishedMemorialsQueryParams = zod.object({

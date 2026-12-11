@@ -63,7 +63,7 @@ hackathon's available tools. Treat it as on the demo path.
 - **Contract:** `lib/api-spec/openapi.yaml` is the source of truth. Orval generates Zod validators (`lib/api-zod`) and the React Query client (`lib/api-client-react`): `pnpm --filter @workspace/api-spec run codegen`.
 - **Photos:** Replit object storage via signed upload URLs (`/api/storage/*`).
 - **Auth:** phone + fixed demo code. Session = signed cookie holding an HMAC digest of the phone (`phone:<hex>`); the raw number is never stored.
-- **Share card + previews:** `GET /api/share/:id` serves Open Graph tags and forwards humans to `/memorial/:id`; `GET /api/share/:id/card.svg` is the card (name, janazah details, QR). The share panel can also download it as a PNG (rendered in the browser).
+- **Share card + previews:** `GET /api/share/:id` serves Open Graph tags and forwards humans to `/memorial/:id`. The card (name, photo, janazah details, QR) is built as SVG in `routes/share.ts`; `GET /api/share/:id/card.png` renders it server-side with `@resvg/resvg-js` (`lib/shareCardPng.ts`) and is what `og:image` and the share panel's download use. Fonts ship in `artifacts/api-server/assets/fonts` (EB Garamond, Nunito, Amiri; OFL) because the server has no system fonts. The photo is inlined (same-origin only, 3s timeout). PNGs are cached in memory per page + `updatedAt`.
 - `artifacts/mockup-sandbox` is Replit's component preview sandbox: not part of the product; ignore it. `scripts/` holds the post-merge hook.
 - Deploy from `main` only.
 
@@ -128,7 +128,7 @@ Legend: ✅ built · 🟡 partly · ⬜ not built.
 - Public: ✅ `GET /api/memorials?search=`, ✅ `GET /api/memorials/stats`, ✅ `GET /api/memorials/:id` (unpublished → 404 unless owner)
 - Dua: ✅ `POST /api/memorials/:id/dua` (body: deviceId, source `page`|`nearby`; one per device/page/day; rate limited; published only), ✅ `GET /api/memorials/:id/dua-status/:deviceId`
 - Creator: ✅ `GET /api/creator/memorials`, ✅ `GET /api/creator/summary`
-- Sharing: ✅ `GET /api/share/:id` (OG tags + forward), 🟡 `GET /api/share/:id/card.svg` (works; **WhatsApp does not render SVG previews**: a PNG endpoint is needed for the chat preview)
+- Sharing: ✅ `GET /api/share/:id` (OG tags + forward), ✅ `GET /api/share/:id/card.png` (link previews + download, ~50–200 KB), ✅ `GET /api/share/:id/card.svg` (in-app preview)
 - LaunchGood: ✅ `GET /api/launchgood/campaigns?q=`, ✅ `GET /api/launchgood/campaigns/:id`
 - Metrics: ✅ `POST /api/events` (client events, allow-listed); server routes log their own. ⬜ metrics page/queries
 - Nearby: ⬜ `GET /api/nearby?cemeteryId=&section=&plot=` (opt-in only; tiers: same cemetery → same section → adjacent plot)
@@ -218,8 +218,8 @@ publish → share page/card → dua (nearby) → one-per-day → switch mode →
 | LaunchGood campaign search for causes | ✅ (story text parked; link fallback) |
 | Publish immediately (no review gate) | ✅ |
 | Funeral page + one-way mode switch | ✅ |
-| Share page with OG tags; SVG card with QR; PNG download | ✅ |
-| WhatsApp link preview image | ⬜ needs a PNG endpoint (likely a new dependency → ask) |
+| Share page with OG tags; card with QR (SVG + server PNG); PNG download | ✅ |
+| WhatsApp link preview image | 🟡 PNG `og:image` built and checked locally (long names, Arabic, photo/no photo); confirm in WhatsApp on the deployed URL |
 | Dua loop (Arabic, Ameen, counter, one per device/day, source) | ✅ |
 | Nearby schema + seeded demo cemetery/graves | ✅ (ported) |
 | Nearby API + page | ⬜ |

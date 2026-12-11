@@ -1,34 +1,14 @@
 import { useState } from "react";
 import { Check, Copy, Download, ExternalLink, Share2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { memorialUrl, shareCardUrl, shareUrl } from "@/lib/quboor";
+import { memorialUrl, shareCardPngUrl, shareCardUrl, shareUrl } from "@/lib/quboor";
 
-async function renderCardPng(url: string): Promise<Blob> {
+// The server renders the PNG (fonts and photo included), so the download
+// matches the link-preview image exactly.
+async function fetchCardPng(url: string): Promise<Blob> {
   const response = await fetch(url);
   if (!response.ok) throw new Error("Share card unavailable");
-  const svg = await response.text();
-  const objectUrl = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
-  try {
-    const image = new Image();
-    image.src = objectUrl;
-    await new Promise<void>((resolve, reject) => {
-      image.onload = () => resolve();
-      image.onerror = () => reject(new Error("Share card could not be rendered"));
-    });
-
-    const canvas = document.createElement("canvas");
-    canvas.width = 1200;
-    canvas.height = 630;
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Canvas is unavailable");
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-    const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-    if (!png) throw new Error("Share card could not be exported");
-    return png;
-  } finally {
-    URL.revokeObjectURL(objectUrl);
-  }
+  return response.blob();
 }
 
 export function SharePanel({ id, name }: { id: number; name: string }) {
@@ -66,7 +46,7 @@ export function SharePanel({ id, name }: { id: number; name: string }) {
 
   const downloadCard = async () => {
     try {
-      const blob = await renderCardPng(card);
+      const blob = await fetchCardPng(shareCardPngUrl(id));
       const objectUrl = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = objectUrl;

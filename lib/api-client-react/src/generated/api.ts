@@ -728,6 +728,107 @@ export function useGetMemorialShareCard<TData = Awaited<ReturnType<typeof getMem
 
 
 
+export const getGetMemorialShareCardPngUrl = (id: number,) => {
+
+
+
+
+  return `/api/share/${id}/card.png`
+}
+
+/**
+ * @summary PNG share card with QR code (used for link previews and downloads)
+ */
+export const getMemorialShareCardPng = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetMemorialShareCardPngUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMemorialShareCardPngQueryKey = (id: number,) => {
+    return [
+    `/api/share/${id}/card.png`
+    ] as const;
+    }
+
+
+export const getGetMemorialShareCardPngQueryOptions = <TData = Awaited<ReturnType<typeof getMemorialShareCardPng>>, TError = ErrorType<ErrorEnvelope>>(id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemorialShareCardPng>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMemorialShareCardPngQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMemorialShareCardPng>>> = ({ signal }) => getMemorialShareCardPng(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMemorialShareCardPng>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMemorialShareCardPngQueryResult = NonNullable<Awaited<ReturnType<typeof getMemorialShareCardPng>>>
+export type GetMemorialShareCardPngQueryError = ErrorType<ErrorEnvelope>
+
+
+/** @summary PNG share card with QR code (used for link previews and downloads) */
+export function useGetMemorialShareCardPng<TData = Awaited<ReturnType<typeof getMemorialShareCardPng>>, TError = ErrorType<ErrorEnvelope>>(
+ id: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemorialShareCardPng>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMemorialShareCardPng>>,
+          TError,
+          Awaited<ReturnType<typeof getMemorialShareCardPng>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary PNG share card with QR code (used for link previews and downloads) */
+export function useGetMemorialShareCardPng<TData = Awaited<ReturnType<typeof getMemorialShareCardPng>>, TError = ErrorType<ErrorEnvelope>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemorialShareCardPng>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMemorialShareCardPng>>,
+          TError,
+          Awaited<ReturnType<typeof getMemorialShareCardPng>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary PNG share card with QR code (used for link previews and downloads) */
+export function useGetMemorialShareCardPng<TData = Awaited<ReturnType<typeof getMemorialShareCardPng>>, TError = ErrorType<ErrorEnvelope>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemorialShareCardPng>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary PNG share card with QR code (used for link previews and downloads) */
+export function useGetMemorialShareCardPng<TData = Awaited<ReturnType<typeof getMemorialShareCardPng>>, TError = ErrorType<ErrorEnvelope>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemorialShareCardPng>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMemorialShareCardPngQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getListPublishedMemorialsUrl = (params?: ListPublishedMemorialsParams,) => {
   const normalizedParams = new URLSearchParams();
 

@@ -93,6 +93,11 @@ export function shareCardUrl(id: number) {
   return `${base}/api/share/${id}/card.svg`;
 }
 
+export function shareCardPngUrl(id: number) {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  return `${base}/api/share/${id}/card.png`;
+}
+
 export function memorialUrl(id: number) {
   const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   return `${window.location.origin}${base}/memorial/${id}`;

@@ -56,3 +56,6 @@ Thumbs.db
 
 # Local secrets
 /.env
+
+# Agent worktrees
+/.claude/worktrees/

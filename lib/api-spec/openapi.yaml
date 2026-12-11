@@ -161,6 +161,32 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
 
+  /share/{id}/card.png:
+    get:
+      operationId: getMemorialShareCardPng
+      tags: [sharing]
+      summary: PNG share card with QR code (used for link previews and downloads)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Share card with QR code
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Memorial not found or not published
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
   /memorials:
     get:
       operationId: listPublishedMemorials
