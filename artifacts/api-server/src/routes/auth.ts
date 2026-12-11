@@ -10,11 +10,13 @@ import {
   publicCreatorSession,
   setCreatorSessionCookie,
 } from "../lib/session";
+import { rateLimitByIp } from "../lib/rateLimit";
 
 const router: IRouter = Router();
 const DEMO_CODE = "123456";
+const signInLimit = rateLimitByIp({ windowMs: 10 * 60_000, max: 20 });
 
-router.post("/auth/request-code", (req, res): void => {
+router.post("/auth/request-code", signInLimit, (req, res): void => {
   const parsed = RequestCreatorCodeBody.safeParse(req.body);
   if (!parsed.success || !normalizeCreatorPhone(parsed.data.phone)) {
     res.status(400).json({ error: "Enter a valid phone number." });
@@ -29,7 +31,7 @@ router.post("/auth/request-code", (req, res): void => {
   );
 });
 
-router.post("/auth/verify-code", (req, res): void => {
+router.post("/auth/verify-code", signInLimit, (req, res): void => {
   const parsed = VerifyCreatorCodeBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Enter your phone number and six-digit code." });

@@ -5,6 +5,7 @@ import sessionRouter from "./session";
 import memorialsRouter from "./memorials";
 import storageRouter from "./storage";
 import shareRouter from "./share";
+import eventsRouter from "./events";
 import launchgoodRouter from "./launchgood";
 
 const router: IRouter = Router();
@@ -16,5 +17,6 @@ router.use(memorialsRouter);
 router.use(storageRouter);
 router.use(shareRouter);
 router.use(launchgoodRouter);
+router.use(eventsRouter);
 
 export default router;

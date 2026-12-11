@@ -1,6 +1,23 @@
 import { sql } from "drizzle-orm";
-import { db, duaLogsTable, memorialsTable } from "@workspace/db";
+import { cemeteriesTable, db, duaLogsTable, memorialsTable } from "@workspace/db";
 import { logger } from "./logger";
+
+/**
+ * Wipes every table and re-seeds the known demo state:
+ *   pnpm run seed        (from the repo root)
+ * Never runs automatically. Refuses to run in production unless ALLOW_SEED_RESET=true.
+ */
+export async function resetAndSeed(): Promise<void> {
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_SEED_RESET !== "true") {
+    throw new Error(
+      "Refusing to reset the database in production. Set ALLOW_SEED_RESET=true to override.",
+    );
+  }
+  await db.execute(
+    sql`TRUNCATE TABLE events, notifications, dua_logs, memorials, cemeteries RESTART IDENTITY CASCADE`,
+  );
+  await seedInitialMemorials();
+}
 
 export async function seedInitialMemorials(): Promise<void> {
   const [existing] = await db
@@ -13,6 +30,26 @@ export async function seedInitialMemorials(): Promise<void> {
 
   logger.info("Seeding initial Quboor memorials");
 
+  // One fictional demo cemetery. Labelled as demo data wherever it is shown.
+  const [cemetery] = await db
+    .insert(cemeteriesTable)
+    .values({
+      name: "Garden of Peace Cemetery (demo)",
+      address: "Fictional demo data, not a real place",
+      lat: 32.7555,
+      lng: -97.3308,
+      isDemoData: true,
+    })
+    .returning();
+  // Demo graves for Nearby: all opted in, close together in the same cemetery.
+  const grave = (burialSection: string, burialRow: string, burialPlot: string) => ({
+    nearbyOptIn: true,
+    cemeteryId: cemetery.id,
+    burialSection,
+    burialRow,
+    burialPlot,
+  });
+
   const now = new Date();
   const daysAgo = (n: number) => new Date(now.getTime() - n * 24 * 60 * 60 * 1000);
 
@@ -21,6 +58,7 @@ export async function seedInitialMemorials(): Promise<void> {
     .values([
       {
         slug: "amina-al-mansoor",
+        ...grave("A", "2", "4"),
         fullName: "Amina Al-Mansoor",
         pronoun: "female",
         birthYear: 1946,
@@ -50,6 +88,7 @@ export async function seedInitialMemorials(): Promise<void> {
       },
       {
         slug: "dr-yusuf-ibrahim",
+        ...grave("A", "2", "5"),
         fullName: "Dr. Yusuf Ibrahim",
         pronoun: "male",
         birthYear: 1953,
@@ -78,6 +117,7 @@ export async function seedInitialMemorials(): Promise<void> {
       },
       {
         slug: "khadija-siddiqui",
+        ...grave("A", "3", "1"),
         fullName: "Khadija Siddiqui",
         pronoun: "female",
         birthYear: 1964,
@@ -106,6 +146,7 @@ export async function seedInitialMemorials(): Promise<void> {
       },
       {
         slug: "tariq-haddad",
+        ...grave("B", "1", "2"),
         fullName: "Tariq Haddad",
         pronoun: "male",
         birthYear: 1979,

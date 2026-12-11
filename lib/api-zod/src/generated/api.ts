@@ -503,6 +503,19 @@ export const SwitchMemorialModeResponse = zod.object({
 
 
 /**
+ * @summary Log a client-side traction event (allow-listed names only)
+ */
+export const TrackEventBody = zod.object({
+  "name": zod.enum(['page_started', 'share_tapped', 'page_viewed', 'dua_started', 'nearby_opened', 'cause_clicked', 'expenses_clicked', 'notification_read']),
+  "memorialId": zod.int().nullish(),
+  "deviceId": zod.string().nullish(),
+  "source": zod.string().nullish()
+})
+
+export const TrackEventResponse = zod.void()
+
+
+/**
  * Searches LaunchGood from the server and returns only active campaigns as external donation links.
  * @summary Search active public LaunchGood campaigns
  */
@@ -569,7 +582,8 @@ export const makeDuaBodyDeviceIdMin = 1;
 
 
 export const MakeDuaBody = zod.object({
-  "deviceId": zod.string().min(makeDuaBodyDeviceIdMin)
+  "deviceId": zod.string().min(makeDuaBodyDeviceIdMin),
+  "source": zod.enum(['page', 'nearby']).optional().describe('Where the dua was made. Defaults to page.')
 })
 
 export const MakeDuaResponse = zod.object({

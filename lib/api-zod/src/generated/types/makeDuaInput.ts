@@ -5,8 +5,11 @@
  * Quboor memorial platform API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { MakeDuaInputSource } from './makeDuaInputSource';
 
 export interface MakeDuaInput {
   /** @minLength 1 */
   deviceId: string;
+  /** Where the dua was made. Defaults to page. */
+  source?: MakeDuaInputSource;
 }

@@ -261,9 +261,46 @@ export interface MemorialUpdate {
   causes?: MemorialCause[];
 }
 
+/**
+ * Where the dua was made. Defaults to page.
+ */
+export type MakeDuaInputSource = typeof MakeDuaInputSource[keyof typeof MakeDuaInputSource];
+
+
+export const MakeDuaInputSource = {
+  page: 'page',
+  nearby: 'nearby',
+} as const;
+
 export interface MakeDuaInput {
   /** @minLength 1 */
   deviceId: string;
+  /** Where the dua was made. Defaults to page. */
+  source?: MakeDuaInputSource;
+}
+
+export type TrackEventInputName = typeof TrackEventInputName[keyof typeof TrackEventInputName];
+
+
+export const TrackEventInputName = {
+  page_started: 'page_started',
+  share_tapped: 'share_tapped',
+  page_viewed: 'page_viewed',
+  dua_started: 'dua_started',
+  nearby_opened: 'nearby_opened',
+  cause_clicked: 'cause_clicked',
+  expenses_clicked: 'expenses_clicked',
+  notification_read: 'notification_read',
+} as const;
+
+export interface TrackEventInput {
+  name: TrackEventInputName;
+  /** @nullable */
+  memorialId?: number | null;
+  /** @nullable */
+  deviceId?: string | null;
+  /** @nullable */
+  source?: string | null;
 }
 
 export interface MakeDuaResult {

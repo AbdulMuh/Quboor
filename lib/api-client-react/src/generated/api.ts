@@ -43,6 +43,7 @@ import type {
   MemorialInput,
   MemorialUpdate,
   SearchLaunchGoodCampaignsParams,
+  TrackEventInput,
   UploadUrlRequest,
   UploadUrlResponse
 } from './api.schemas';
@@ -1404,6 +1405,78 @@ export const useSwitchMemorialMode = <TError = ErrorType<ErrorEnvelope>,
         TContext
       > => {
       return useMutation(getSwitchMemorialModeMutationOptions(options), queryClient);
+    }
+
+export const getTrackEventUrl = () => {
+
+
+
+
+  return `/api/events`
+}
+
+/**
+ * @summary Log a client-side traction event (allow-listed names only)
+ */
+export const trackEvent = async (trackEventInput: TrackEventInput, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getTrackEventUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(trackEventInput)
+  }
+);}
+
+
+
+
+
+export const getTrackEventMutationKey = () => ['trackEvent'] as const;
+
+export const getTrackEventMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof trackEvent>>, TError,TrackEventMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof trackEvent>>, TError,TrackEventMutationVariables, TContext> => {
+
+const mutationKey = getTrackEventMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof trackEvent>>, TrackEventMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  trackEvent(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TrackEventMutationResult = NonNullable<Awaited<ReturnType<typeof trackEvent>>>
+    export type TrackEventMutationBody = BodyType<TrackEventInput>
+    export type TrackEventMutationError = ErrorType<ErrorEnvelope>
+    export type TrackEventMutationVariables = {data: BodyType<TrackEventInput>}
+
+    /** @summary Log a client-side traction event (allow-listed names only) */
+export const useTrackEvent = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof trackEvent>>, TError,TrackEventMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof trackEvent>>,
+        TError,
+        TrackEventMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTrackEventMutationOptions(options), queryClient);
     }
 
 export const getSearchLaunchGoodCampaignsUrl = (params: SearchLaunchGoodCampaignsParams,) => {

@@ -26,6 +26,8 @@ import {
   UpdateMemorialResponse,
 } from "@workspace/api-zod";
 import { readCreatorSession } from "../lib/session";
+import { logEvent } from "../lib/events";
+import { rateLimitByIp } from "../lib/rateLimit";
 import {
   extractYear,
   formatMemorial,
@@ -35,6 +37,7 @@ import {
 } from "../lib/memorialMapper";
 
 const router: IRouter = Router();
+const duaLimit = rateLimitByIp({ windowMs: 60_000, max: 30 });
 
 function isMemorialOwner(
   req: Request,
@@ -181,6 +184,7 @@ router.post("/memorials", async (req, res): Promise<void> => {
     })
     .returning();
 
+  logEvent("page_created", { memorialId: created.id });
   res.status(201).json(CreateMemorialDraftResponse.parse(formatMemorial(created, 0)));
 });
 
@@ -356,6 +360,8 @@ router.post("/memorials/:id/submit", async (req, res): Promise<void> => {
     .where(eq(memorialsTable.id, params.data.id))
     .returning();
 
+  logEvent("share_tapped", { memorialId: updated.id });
+
   const weeklyMap = await getWeeklyDuaCounts([updated.id]);
   res.json(
     PublishMemorialResponse.parse(
@@ -402,6 +408,8 @@ router.post("/memorials/:id/switch-mode", async (req, res): Promise<void> => {
     .where(eq(memorialsTable.id, existing.id))
     .returning();
 
+  logEvent("mode_switched", { memorialId: updated.id, source: "memorial" });
+
   const weeklyMap = await getWeeklyDuaCounts([updated.id]);
   res.json(
     SwitchMemorialModeResponse.parse(
@@ -411,7 +419,7 @@ router.post("/memorials/:id/switch-mode", async (req, res): Promise<void> => {
 });
 
 // POST /memorials/:id/dua - Record a dua (honest 1 per device per page per day)
-router.post("/memorials/:id/dua", async (req, res): Promise<void> => {
+router.post("/memorials/:id/dua", duaLimit, async (req, res): Promise<void> => {
   const params = MakeDuaParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -446,6 +454,7 @@ router.post("/memorials/:id/dua", async (req, res): Promise<void> => {
       memorialId: memorial.id,
       deviceId: body.data.deviceId,
       duaDate: today,
+      source: body.data.source ?? "page",
     })
     .onConflictDoNothing()
     .returning();
@@ -470,6 +479,12 @@ router.post("/memorials/:id/dua", async (req, res): Promise<void> => {
     })
     .where(eq(memorialsTable.id, memorial.id))
     .returning();
+
+  logEvent("dua_completed", {
+    memorialId: updated.id,
+    deviceId: body.data.deviceId,
+    source: body.data.source ?? "page",
+  });
 
   res.json(
     MakeDuaResponse.parse({

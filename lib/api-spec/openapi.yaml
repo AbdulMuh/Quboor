@@ -20,6 +20,8 @@ tags:
     description: Creator draft management, auto-save, and dashboard summary
   - name: Storage
     description: Object storage upload and serving endpoints
+  - name: events
+    description: Anonymous traction metrics
 paths:
   /healthz:
     get:
@@ -361,6 +363,27 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "404":
           description: Memorial not found or current creator is not its owner
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /events:
+    post:
+      operationId: trackEvent
+      tags: [events]
+      summary: Log a client-side traction event (allow-listed names only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TrackEventInput"
+      responses:
+        "204":
+          description: Logged
+        "400":
+          description: Unknown event name
           content:
             application/json:
               schema:
@@ -943,6 +966,24 @@ components:
         deviceId:
           type: string
           minLength: 1
+        source:
+          type: string
+          enum: [page, nearby]
+          description: Where the dua was made. Defaults to page.
+
+    TrackEventInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          enum: [page_started, share_tapped, page_viewed, dua_started, nearby_opened, cause_clicked, expenses_clicked, notification_read]
+        memorialId:
+          type: ["integer", "null"]
+        deviceId:
+          type: ["string", "null"]
+        source:
+          type: ["string", "null"]
 
     MakeDuaResult:
       type: object
