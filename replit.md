@@ -1,5 +1,7 @@
 # Quboor
 
+> **Source of truth: `CLAUDE.md`** (plan, demo path, data model, API status, priorities). Read it first; if this file disagrees, CLAUDE.md wins.
+
 Quboor helps Muslim families create and share memorial pages, including Janazah details and supported causes.
 
 ## Run & Operate
@@ -10,6 +12,7 @@ Quboor helps Muslim families create and share memorial pages, including Janazah 
 - `pnpm --filter @workspace/api-server run build` — build the API server
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
+- `pnpm run seed` — wipe and reseed the demo state (refuses in production without `ALLOW_SEED_RESET=true`)
 - Required secrets: `DATABASE_URL`, `SESSION_SECRET`
 - Optional LaunchGood API secrets: `LAUNCHGOOD_CLIENT_ID`, `LAUNCHGOOD_CLIENT_SECRET` for an app with the `campaigns:read` scope
 
@@ -20,7 +23,7 @@ Quboor helps Muslim families create and share memorial pages, including Janazah 
 - DB: PostgreSQL + Drizzle ORM
 - Validation: Zod (`zod/v4`), `drizzle-zod`
 - API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Build: esbuild (ESM bundle, `dist/*.mjs`)
 
 ## Where things live
 

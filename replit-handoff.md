@@ -1,5 +1,7 @@
 # Quboor Replit Handoff
 
+> **Superseded by `CLAUDE.md` (Wave 2, 11 Dec).** The LaunchGood story-preview tasks below are **parked** until the demo path runs end to end; Nearby, notifications and the post-Ameen giving prompt come first. Kept for history.
+
 **Updated:** December 11, 2026  
 **Focus:** LaunchGood campaign story previews
 
