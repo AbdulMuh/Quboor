@@ -269,6 +269,7 @@ publish → share page/card → dua (nearby) → one-per-day → switch mode →
 | Publish immediately (no review gate) | ✅ |
 | Funeral page + one-way mode switch | ✅ |
 | Share page with OG tags; card with QR (SVG + server PNG); PNG download | ✅ |
+| Share straight to WhatsApp (`wa.me` button; native share on https; copy fallback on http) | ✅ built; not yet tried on a phone against the deployed URL |
 | WhatsApp link preview image | 🟡 PNG `og:image` built and checked locally (long names, Arabic, photo/no photo); confirm in WhatsApp on the deployed URL |
 | Dua loop (Arabic, Ameen, counter, one per device/day, source) | ✅ |
 | Nearby schema + seeded demo cemetery/graves | ✅ (ported) |
