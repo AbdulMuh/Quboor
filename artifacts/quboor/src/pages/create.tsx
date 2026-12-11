@@ -408,7 +408,7 @@ export default function CreatePage() {
                   <p className="mt-8 text-[11px] uppercase tracking-[0.3em] text-accent">Ready to share</p>
                   <h2 className="mt-3 font-display text-4xl text-primary">{form.fullName}'s page is live</h2>
                   <p className="mt-3 max-w-md text-muted-foreground">For this demo, pages publish immediately. In a full service, a person would review each page before it goes live.</p>
-                  {id && <SharePanel id={id} name={form.fullName} />}
+                  {id && <SharePanel id={id} name={form.fullName} janazah={{ at: form.janazahAt || null, location: form.janazahLocationName || null }} />}
                   <Link href={`/memorial/${id}`} className="mt-6 rounded-full border border-border px-7 py-3 text-sm text-primary" data-testid="link-view-live">View live page</Link>
                 </div>
               ) : effectiveStep === 6 ? (

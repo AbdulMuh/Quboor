@@ -1,7 +1,59 @@
 import { useState } from "react";
-import { Check, Copy, Download, ExternalLink, Share2 } from "lucide-react";
+import { Check, Copy, Download, ExternalLink, MessageCircle, Share2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { memorialUrl, shareCardPngUrl, shareCardUrl, shareUrl } from "@/lib/quboor";
+import { formatJanazah, memorialUrl, shareCardPngUrl, shareCardUrl, shareUrl } from "@/lib/quboor";
+import { track } from "@/lib/track";
+
+/** Funeral-mode details for the message text. Omit (or null) for memorial pages. */
+export interface ShareJanazah {
+  at: string | null;
+  location: string | null;
+}
+
+/**
+ * The text people forward. For funeral pages it carries the janazah time and
+ * place, so the message is useful even before anyone opens the link.
+ */
+function shareMessage(name: string, link: string, janazah?: ShareJanazah | null): string {
+  const time = janazah ? formatJanazah(janazah.at) : null;
+  const place = janazah?.location?.trim() || null;
+  if (janazah && (time || place)) {
+    return [`Janazah for ${name}`, [time, place].filter(Boolean).join(" · "), "", `Details and duas: ${link}`].join("\n");
+  }
+  return `Please remember ${name} in your duas.\n${link}`;
+}
+
+/** wa.me opens the WhatsApp app on phones and WhatsApp Web on desktop. Plain link: works on http too. */
+function whatsAppUrl(text: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+/** Clipboard API needs a secure context (https); fall back to execCommand on http (e.g. LAN testing). */
+async function copyText(text: string): Promise<boolean> {
+  if (window.isSecureContext && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // fall through
+    }
+  }
+  try {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    area.setSelectionRange(0, text.length);
+    const ok = document.execCommand("copy");
+    document.body.removeChild(area);
+    return ok;
+  } catch {
+    return false;
+  }
+}
 
 // The server renders the PNG (fonts and photo included), so the download
 // matches the link-preview image exactly.
@@ -11,37 +63,37 @@ async function fetchCardPng(url: string): Promise<Blob> {
   return response.blob();
 }
 
-export function SharePanel({ id, name }: { id: number; name: string }) {
+export function SharePanel({ id, name, janazah }: { id: number; name: string; janazah?: ShareJanazah | null }) {
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
   const [cardFailed, setCardFailed] = useState(false);
   const link = shareUrl(id);
   const card = shareCardUrl(id);
 
+  const message = shareMessage(name, link, janazah);
+
   const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(link);
+    track("share_tapped", { memorialId: id, source: "copy" });
+    if (await copyText(link)) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      toast({ title: "Couldn't copy the link", description: "Open the share link and copy it from the address bar." });
+    } else {
+      toast({ title: "Couldn't copy the link", description: "Press and hold the link below to copy it." });
     }
   };
 
+  // The phone's share sheet (needs https). Falls back to WhatsApp, the main way families share.
   const share = async () => {
-    if (navigator.share) {
+    track("share_tapped", { memorialId: id, source: "native" });
+    if (window.isSecureContext && typeof navigator.share === "function") {
       try {
-        await navigator.share({
-          title: `${name} — Quboor`,
-          text: `Visit ${name}'s memorial and make dua.`,
-          url: link,
-        });
+        await navigator.share({ title: `${name} — Quboor`, text: message.replace(link, "").trim(), url: link });
         return;
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;
       }
     }
-    await copyLink();
+    window.location.href = whatsAppUrl(message);
   };
 
   const downloadCard = async () => {
@@ -66,7 +118,17 @@ export function SharePanel({ id, name }: { id: number; name: string }) {
           <h3 className="mt-2 font-display text-2xl text-primary">A link they can open anywhere</h3>
           <p className="mt-2 text-sm text-muted-foreground">The link opens the memorial directly. Its preview includes a QR share card.</p>
           <div className="mt-5 flex flex-wrap gap-2">
-            <button onClick={share} className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm text-primary-foreground" data-testid="button-share-native">
+            <a
+              href={whatsAppUrl(message)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => track("share_tapped", { memorialId: id, source: "whatsapp" })}
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm text-primary-foreground"
+              data-testid="link-share-whatsapp"
+            >
+              <MessageCircle className="h-4 w-4" /> WhatsApp
+            </a>
+            <button onClick={share} className="inline-flex items-center gap-2 rounded-full border border-border px-5 py-2.5 text-sm" data-testid="button-share-native">
               <Share2 className="h-4 w-4" /> Share
             </button>
             <button onClick={copyLink} className="inline-flex items-center gap-2 rounded-full border border-border px-5 py-2.5 text-sm" data-testid="button-copy-link">
@@ -96,7 +158,7 @@ export function SharePanel({ id, name }: { id: number; name: string }) {
           )}
         </div>
       </div>
-      <p className="mt-4 break-all border-t border-border pt-4 text-xs text-muted-foreground" data-testid="text-share-url">{link}</p>
+      <p className="mt-4 select-all break-all border-t border-border pt-4 text-xs text-muted-foreground" data-testid="text-share-url">{link}</p>
     </div>
   );
 }

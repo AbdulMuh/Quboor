@@ -68,7 +68,11 @@ export default function MemorialPage() {
           />
           <ModeSwitchControl id={id} mode={memorial.data.mode} />
           <div className="mx-auto max-w-3xl px-5 pb-12">
-            <SharePanel id={id} name={memorial.data.fullName} />
+            <SharePanel
+              id={id}
+              name={memorial.data.fullName}
+              janazah={memorial.data.mode === "funeral" ? { at: memorial.data.janazahAt, location: memorial.data.janazahLocationName } : null}
+            />
           </div>
           <DuaOverlay open={open} onClose={() => setOpen(false)} memorial={memorial.data} />
         </div>
