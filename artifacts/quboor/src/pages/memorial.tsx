@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "wouter";
 import { ArrowLeft } from "lucide-react";
 import {
@@ -13,6 +13,7 @@ import { SharePanel } from "@/components/share-panel";
 import { ModeSwitchControl } from "@/components/mode-switch-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getDeviceId } from "@/lib/quboor";
+import { track } from "@/lib/track";
 
 export default function MemorialPage() {
   const params = useParams<{ id: string }>();
@@ -22,6 +23,15 @@ export default function MemorialPage() {
 
   const memorial = useGetMemorial(id, { query: { enabled: !!id, queryKey: getGetMemorialQueryKey(id) } });
   const status = useGetDuaStatus(id, deviceId, { query: { enabled: !!id, queryKey: getGetDuaStatusQueryKey(id, deviceId) } });
+
+  const viewed = useRef<number | null>(null);
+  useEffect(() => {
+    const loadedId = memorial.data?.id;
+    if (loadedId && viewed.current !== loadedId) {
+      viewed.current = loadedId;
+      track("page_viewed", { memorialId: loadedId });
+    }
+  }, [memorial.data?.id]);
 
   return (
     <div className="relative min-h-[80dvh] overflow-hidden">
@@ -52,6 +62,7 @@ export default function MemorialPage() {
         <div key={id}>
           <MemorialView
             m={memorial.data}
+            memorialId={memorial.data.id}
             onDua={() => setOpen(true)}
             prayedToday={status.data?.prayedToday}
           />

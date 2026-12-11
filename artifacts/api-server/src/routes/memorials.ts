@@ -47,7 +47,7 @@ function isMemorialOwner(
   return session.authenticated && session.ownerId === creatorId;
 }
 
-// GET /memorials - List published memorials with optional search
+// GET /memorials - List published memorial-mode pages with optional search
 router.get("/memorials", async (req, res): Promise<void> => {
   const query = ListPublishedMemorialsQueryParams.safeParse(req.query);
   if (!query.success) {
@@ -56,15 +56,21 @@ router.get("/memorials", async (req, res): Promise<void> => {
   }
 
   const search = query.data.search?.trim();
+  // Browse/search shows memorial-mode pages only. Funeral pages are reachable by
+  // their shared link (GET /memorials/:id) but are not listed.
+  const listable = and(
+    eq(memorialsTable.status, "published"),
+    eq(memorialsTable.mode, "memorial"),
+  );
   const whereClause = search
     ? and(
-        eq(memorialsTable.status, "published"),
+        listable,
         or(
           ilike(memorialsTable.fullName, `%${search}%`),
           ilike(memorialsTable.tribute, `%${search}%`),
         ),
       )
-    : eq(memorialsTable.status, "published");
+    : listable;
 
   const rows = await db
     .select()

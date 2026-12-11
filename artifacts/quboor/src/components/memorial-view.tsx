@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Portrait } from "@/components/portrait";
 import { cn } from "@/lib/utils";
 import { fmt, formatJanazah, him, his, lifespan } from "@/lib/quboor";
+import { track } from "@/lib/track";
 
 type ViewData = Pick<
   Memorial,
@@ -14,13 +15,15 @@ type ViewData = Pick<
 
 interface Props {
   m: ViewData;
+  /** Set on the live page only; used for anonymous click metrics. */
+  memorialId?: number;
   compact?: boolean;
   onDua?: () => void;
   prayedToday?: boolean;
   preview?: boolean;
 }
 
-export function MemorialView({ m, compact, onDua, prayedToday, preview }: Props) {
+export function MemorialView({ m, memorialId, compact, onDua, prayedToday, preview }: Props) {
   const name = m.fullName || "Their name";
   const span = lifespan(m);
   const causes = m.causes.filter((c) => c.name);
@@ -115,6 +118,9 @@ export function MemorialView({ m, compact, onDua, prayedToday, preview }: Props)
                   href={preview ? undefined : c.url}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => {
+                    if (!preview && memorialId) track("cause_clicked", { memorialId, source: "memorial_page" });
+                  }}
                   data-testid={`link-cause-${i}`}
                   className="group flex items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-secondary/40"
                 >
