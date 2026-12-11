@@ -8,6 +8,9 @@ Read this fully before making changes. It is the shared source of truth for both
 > demo-critical backend from `claude-wave1` ported in (Nearby schema, notifications/events tables, event logging, rate
 > limits, seed reset). Not ported on purpose: users/managers/invites tables, moderation queue, anonymous server drafts.
 > `claude-wave1` stays on GitHub as a reference; do not merge it.
+> **`wave2` is being merged into `main` (PR `wave2` → `main`).** After that, `main` is the base again: short branches off
+> `main`, small PRs. `annas-v1` and `claude-wave1` are reference only. (`main`'s old history is recorded as merged; its
+> code is fully superseded by `wave2`.)
 
 ## What Quboor is
 
@@ -96,6 +99,24 @@ The API also seeds automatically on startup **if the memorials table is empty**.
 
 The demo code `123456` is hard-coded in `routes/auth.ts`. Public URLs are derived from the request host (`x-forwarded-host`), so no base-URL variable is needed.
 
+### Running locally (macOS)
+
+1. **Postgres:** Homebrew Postgres running locally (`brew services start postgresql@18`, or your version).
+2. **`.env`** at the repo root: `DATABASE_URL`, `SESSION_SECRET`, `LAUNCHGOOD_CLIENT_ID`, `LAUNCHGOOD_CLIENT_SECRET`. Never commit it (it is git-ignored).
+3. **Schema + demo data** (after schema changes, or for a clean demo state): `pnpm --filter @workspace/db run push`, then `pnpm run seed`.
+4. **API** (terminal 1): `PORT=8080 pnpm --filter @workspace/api-server run dev`. Check: `curl localhost:8080/api/healthz` → `{"status":"ok"}`.
+5. **Web** (terminal 2): `PORT=5173 BASE_PATH=/ pnpm --filter @workspace/quboor run dev`, open <http://localhost:5173>.
+   Vite proxies `/api` to `localhost:$API_PORT` (default 8080), which **must match the API's `PORT`**. `ECONNREFUSED` in the Vite
+   log means they don't match (or the API isn't running). Opening the API port in a browser shows a 404: that's expected.
+6. **Phone testing:** `http://<your-Mac's-LAN-IP>:5173` (Vite listens on all interfaces). Sign in with any number + `123456`;
+   the demo family phone is `(555) 010-0001`.
+
+Caveats:
+- **Never delete `node_modules` or do a clean `pnpm install` on macOS.** The lockfile's overrides strip the darwin binaries for
+  rollup, lightningcss and tailwind oxide (Replit is Linux-only), so a fresh install can't build the web app. Typecheck still works.
+- Photo uploads need Replit object storage: they fail locally. Pages without photos are fine.
+- WhatsApp/link previews need a public URL: test them on the deployed app.
+
 ## Naming: plan vs. repo
 
 | Plan / pitch | Repo |
@@ -169,7 +190,7 @@ Change the schema and the OpenAPI spec first, in one small PR, then build agains
 
 ## Working rules for agents
 
-- Short-lived branches off `main` (during Wave 2: off `wave2`); small PRs; rebase at least twice a day.
+- Short-lived branches off `main` (until the `wave2` → `main` PR merges: off `wave2`); small PRs; rebase at least twice a day.
 - Do not add dependencies without asking the human first.
 - Do not change the schema, API contract or design tokens unless the human says it has been agreed.
 - Contract workflow: edit `openapi.yaml` → codegen → implement the route → use the generated hook. Never `fetch` an API route by hand (the signed-URL photo upload in `create.tsx` and the share-card image fetch are fine).
@@ -214,6 +235,27 @@ id is a digest keyed by it); on Replit, run it from the Shell where the secrets 
 
 **Cut order if behind:** metrics page (keep logging) → design-token repaint → notification polish → Google Places search.
 **Never cut:** share card, funeral/memorial switch, dua loop, Nearby, phone sign-in at Publish, LaunchGood cause search.
+
+## Next up for Engineer B: Nearby (never cut)
+
+**Already there:**
+- Schema: `memorials.nearbyOptIn` (default false), `cemeteryId`, `burialSection`, `burialRow`, `burialPlot`; `cemeteries` table (`isDemoData`).
+- Seed: one cemetery, **"Garden of Peace Cemetery (demo)"**, with opted-in graves A-2-4 Amina Al-Mansoor, A-2-5 Dr. Yusuf Ibrahim,
+  A-3-1 Khadija Siddiqui, B-1-2 Tariq Haddad (section-row-plot).
+- `POST /api/memorials/:id/dua` accepts `source: "page" | "nearby"`; notifications and the family toast are wired to it.
+- `nearby_opened` is already an allowed client event (`track("nearby_opened", …)` from `artifacts/quboor/src/lib/track.ts`).
+
+**To build:**
+1. Contract first: add `GET /api/nearby?cemeteryId=&section=&plot=` to `openapi.yaml`, run codegen. Return only published pages with
+   `nearbyOptIn = true`, tiered: same cemetery → same section → adjacent plot. Never return burial place for pages that haven't opted in.
+2. A Nearby page (route in `App.tsx`, a shared file: announce it) with an "I'm at the cemetery" toggle/picker (no GPS needed), the
+   seeded cemetery clearly labelled as demo data, and "Pray for someone nearby". Log `nearby_opened`.
+3. Reuse `components/dua-overlay.tsx`, but **the dua must be posted with `source: "nearby"`**. Today the overlay sends no source
+   (the API defaults to `"page"`) and logs `dua_started` with source `"page"`; add a `source` prop. Without it the family toast reads
+   "On her page" instead of **"At her graveside"**.
+
+**Demo peak:** the family phone is signed in as `(555) 010-0001`, which owns Amina's page (seeded). Praying for Amina from Nearby
+makes the toast land on that phone within ~5 s.
 
 ## Where we are (update at each gate)
 
