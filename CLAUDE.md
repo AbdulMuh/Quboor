@@ -165,6 +165,7 @@ Legend: ✅ built · 🟡 partly · ⬜ not built.
 - **Nearby:** only memorials with `nearbyOptIn = true`. "I'm at the cemetery" is a toggle/picker in the demo (no GPS needed). Seeded graves are labelled demo data.
 - **Funeral → Memorial:** manual, owner only, one way, same link. Funeral details hide; causes show.
 - **Access control (server-enforced):** only the owner edits, publishes, switches, deletes or sees an unpublished page. Everyone else gets 404. Never rely on the UI hiding a button.
+- **Sharing (culturally central):** the **card image with its QR code** is what families forward on WhatsApp, not just a link. "Share card" (`components/share-panel.tsx`) attaches the PNG (`/api/share/:id/card.png`) through the Web Share API with the message and link as its caption; the PNG is fetched when the panel mounts because iOS only opens the share sheet directly from a tap. Where files can't be shared (desktop, or `http` during LAN testing), it saves the card and opens WhatsApp (`wa.me`) with the message. Funeral messages carry the janazah time and place. Keep the card the primary action.
 - **Links:** every external link (causes, map) must be `http(s)`; open in a new tab with `rel="noopener noreferrer"`.
 - **Privacy:** phone numbers are never stored or returned (digest only). Burial place is public only with Nearby opt-in. Funeral pages are left out of browse/search (reachable by link only).
 
@@ -269,7 +270,7 @@ publish → share page/card → dua (nearby) → one-per-day → switch mode →
 | Publish immediately (no review gate) | ✅ |
 | Funeral page + one-way mode switch | ✅ |
 | Share page with OG tags; card with QR (SVG + server PNG); PNG download | ✅ |
-| Share straight to WhatsApp (`wa.me` button; native share on https; copy fallback on http) | ✅ built; not yet tried on a phone against the deployed URL |
+| **Share the card itself** (PNG with QR attached via the share sheet, message + link as caption; fallback saves the card and opens WhatsApp) + WhatsApp message, Copy link, Save card | ✅ built; not yet tried on a phone against the deployed URL |
 | WhatsApp link preview image | 🟡 PNG `og:image` built and checked locally (long names, Arabic, photo/no photo); confirm in WhatsApp on the deployed URL |
 | Dua loop (Arabic, Ameen, counter, one per device/day, source) | ✅ |
 | Nearby schema + seeded demo cemetery/graves | ✅ (ported) |
@@ -287,6 +288,14 @@ publish → share page/card → dua (nearby) → one-per-day → switch mode →
 - Fixed demo code means anyone can sign in as any phone number. Demo only; never launch with it.
 - Rate limits and device ids are in-memory/client-side: fine for one instance and a demo.
 - Existing databases need `pnpm --filter @workspace/db run push` for the new columns/tables (additive). A DB that was ever pushed from `claude-wave1` also has `users`/`memorial_managers`/`manager_invites`; drizzle will offer to drop them. That's fine, they're unused.
+
+## Roadmap (after the hackathon)
+
+- **Subscribe to a memorial.** Let visitors follow a page: janazah updates while it's in Funeral mode (time or place changes),
+  then gentle reminders to make dua on meaningful days (the anniversary of passing, Ramadan, Jumu'ah, Eid) and family updates.
+  Principles: always optional (never required to visit or make dua), explicit consent and one-tap unsubscribe, the family
+  can turn it off for their page, calm wording with no guilt or streaks. Needs a real messaging channel (WhatsApp Business /
+  SMS / email / push) and storing a contact for subscribers, so it needs a privacy review first. Not for the MVP; one line on the roadmap slide.
 
 ## Out of scope for the MVP
 

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Check, Copy, Download, ExternalLink, MessageCircle, Share2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, Copy, Download, ExternalLink, Loader2, MessageCircle, Share2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { formatJanazah, memorialUrl, shareCardPngUrl, shareCardUrl, shareUrl } from "@/lib/quboor";
 import { track } from "@/lib/track";
@@ -63,14 +63,71 @@ async function fetchCardPng(url: string): Promise<Blob> {
   return response.blob();
 }
 
-export function SharePanel({ id, name, janazah }: { id: number; name: string; janazah?: ShareJanazah | null }) {
+function cardFileName(name: string, id: number): string {
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+  return `quboor-${slug || "memorial"}-${id}.png`;
+}
+
+function saveBlob(blob: Blob, fileName: string) {
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = objectUrl;
+  anchor.download = fileName;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 4000);
+}
+
+export function SharePanel({
+  id,
+  name,
+  janazah,
+  version,
+}: {
+  id: number;
+  name: string;
+  janazah?: ShareJanazah | null;
+  /** Changes when the page changes (e.g. updatedAt), so a mode switch fetches a fresh card. */
+  version?: string | number;
+}) {
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
   const [cardFailed, setCardFailed] = useState(false);
+  // The PNG card (with QR) is what families forward. Fetched up front: iOS only opens
+  // the share sheet straight from a tap, so there's no time to download it on click.
+  const [cardFile, setCardFile] = useState<File | null>(null);
+  const [cardLoading, setCardLoading] = useState(true);
   const link = shareUrl(id);
-  const card = shareCardUrl(id);
-
+  const card = version !== undefined ? `${shareCardUrl(id)}?v=${encodeURIComponent(String(version))}` : shareCardUrl(id);
   const message = shareMessage(name, link, janazah);
+
+  useEffect(() => {
+    let cancelled = false;
+    setCardLoading(true);
+    setCardFile(null);
+    const url = version !== undefined ? `${shareCardPngUrl(id)}?v=${encodeURIComponent(String(version))}` : shareCardPngUrl(id);
+    fetchCardPng(url)
+      .then((blob) => {
+        if (!cancelled) setCardFile(new File([blob], cardFileName(name, id), { type: "image/png" }));
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setCardLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // The card only changes with the page; name changes while typing shouldn't refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, version]);
+
+  const canShareCard =
+    !!cardFile &&
+    window.isSecureContext &&
+    typeof navigator.share === "function" &&
+    typeof navigator.canShare === "function" &&
+    navigator.canShare({ files: [cardFile] });
 
   const copyLink = async () => {
     track("share_tapped", { memorialId: id, source: "copy" });
@@ -82,32 +139,38 @@ export function SharePanel({ id, name, janazah }: { id: number; name: string; ja
     }
   };
 
-  // The phone's share sheet (needs https). Falls back to WhatsApp, the main way families share.
-  const share = async () => {
-    track("share_tapped", { memorialId: id, source: "native" });
-    if (window.isSecureContext && typeof navigator.share === "function") {
+  const saveCard = async () => {
+    try {
+      const file = cardFile ?? new File([await fetchCardPng(shareCardPngUrl(id))], cardFileName(name, id), { type: "image/png" });
+      saveBlob(file, file.name);
+      return true;
+    } catch {
+      toast({ title: "Couldn't save the card", description: "Try again in a moment." });
+      return false;
+    }
+  };
+
+  // Primary action: send the card image itself, with the message and link as its caption.
+  const shareCard = async () => {
+    if (canShareCard && cardFile) {
+      track("share_tapped", { memorialId: id, source: "card" });
       try {
-        await navigator.share({ title: `${name} — Quboor`, text: message.replace(link, "").trim(), url: link });
+        // Called directly from the tap (no await before it) so iOS allows the share sheet.
+        await navigator.share({ files: [cardFile], text: message, title: `${name} — Quboor` });
         return;
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;
+        // Some apps reject image + text together; fall through to save + WhatsApp.
       }
+    } else {
+      track("share_tapped", { memorialId: id, source: "card_fallback" });
     }
-    window.location.href = whatsAppUrl(message);
-  };
-
-  const downloadCard = async () => {
-    try {
-      const blob = await fetchCardPng(shareCardPngUrl(id));
-      const objectUrl = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = objectUrl;
-      anchor.download = `quboor-memorial-${id}-share.png`;
-      anchor.click();
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-    } catch {
-      toast({ title: "Couldn't download the share card", description: "Try again in a moment." });
+    // No file sharing here (desktop, or http while testing): save the card and open
+    // WhatsApp with the message, so the card can be attached there.
+    if (await saveCard()) {
+      toast({ title: "Card saved", description: "Attach it in WhatsApp with the message we've opened for you." });
     }
+    window.open(whatsAppUrl(message), "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -115,27 +178,42 @@ export function SharePanel({ id, name, janazah }: { id: number; name: string; ja
       <div className="grid gap-6 md:grid-cols-[1.15fr_0.85fr] md:items-center">
         <div>
           <p className="text-[11px] uppercase tracking-[0.25em] text-accent">Share with family and friends</p>
-          <h3 className="mt-2 font-display text-2xl text-primary">A link they can open anywhere</h3>
-          <p className="mt-2 text-sm text-muted-foreground">The link opens the memorial directly. Its preview includes a QR share card.</p>
+          <h3 className="mt-2 font-display text-2xl text-primary">Send the card</h3>
+          <p className="mt-2 text-sm text-muted-foreground">
+            The card carries {janazah ? "the janazah details and " : ""}a QR code to this page. Send it on WhatsApp with its link, so anyone can scan it or tap through.
+          </p>
           <div className="mt-5 flex flex-wrap gap-2">
+            <button
+              onClick={shareCard}
+              disabled={cardLoading}
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm text-primary-foreground disabled:opacity-60"
+              data-testid="button-share-card"
+            >
+              {cardLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}
+              {cardLoading ? "Preparing card…" : "Share card"}
+            </button>
             <a
               href={whatsAppUrl(message)}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => track("share_tapped", { memorialId: id, source: "whatsapp" })}
-              className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm text-primary-foreground"
+              className="inline-flex items-center gap-2 rounded-full border border-border px-5 py-2.5 text-sm"
               data-testid="link-share-whatsapp"
             >
-              <MessageCircle className="h-4 w-4" /> WhatsApp
+              <MessageCircle className="h-4 w-4" /> WhatsApp message
             </a>
-            <button onClick={share} className="inline-flex items-center gap-2 rounded-full border border-border px-5 py-2.5 text-sm" data-testid="button-share-native">
-              <Share2 className="h-4 w-4" /> Share
-            </button>
             <button onClick={copyLink} className="inline-flex items-center gap-2 rounded-full border border-border px-5 py-2.5 text-sm" data-testid="button-copy-link">
               {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? "Copied" : "Copy link"}
             </button>
-            <button onClick={downloadCard} className="inline-flex items-center gap-2 rounded-full border border-border px-5 py-2.5 text-sm" data-testid="button-download-share-card">
-              <Download className="h-4 w-4" /> Download card
+            <button
+              onClick={() => {
+                track("share_tapped", { memorialId: id, source: "save_card" });
+                void saveCard();
+              }}
+              className="inline-flex items-center gap-2 rounded-full border border-border px-5 py-2.5 text-sm"
+              data-testid="button-download-share-card"
+            >
+              <Download className="h-4 w-4" /> Save card
             </button>
           </div>
           <a href={memorialUrl(id)} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-1.5 text-sm text-primary underline underline-offset-4" data-testid="link-open-memorial">

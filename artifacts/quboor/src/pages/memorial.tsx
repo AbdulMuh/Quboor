@@ -72,6 +72,7 @@ export default function MemorialPage() {
               id={id}
               name={memorial.data.fullName}
               janazah={memorial.data.mode === "funeral" ? { at: memorial.data.janazahAt, location: memorial.data.janazahLocationName } : null}
+              version={`${memorial.data.mode}:${String(memorial.data.updatedAt)}`}
             />
           </div>
           <DuaOverlay open={open} onClose={() => setOpen(false)} memorial={memorial.data} />
