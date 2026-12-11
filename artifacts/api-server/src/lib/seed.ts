@@ -1,0 +1,168 @@
+import { sql } from "drizzle-orm";
+import { db, duaLogsTable, memorialsTable } from "@workspace/db";
+import { logger } from "./logger";
+
+export async function seedInitialMemorials(): Promise<void> {
+  const [existing] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(memorialsTable);
+
+  if ((existing?.count ?? 0) > 0) {
+    return;
+  }
+
+  logger.info("Seeding initial Quboor memorials");
+
+  const now = new Date();
+  const daysAgo = (n: number) => new Date(now.getTime() - n * 24 * 60 * 60 * 1000);
+
+  const inserted = await db
+    .insert(memorialsTable)
+    .values([
+      {
+        slug: "amina-al-mansoor",
+        fullName: "Amina Al-Mansoor",
+        pronoun: "female",
+        birthYear: 1946,
+        passingYear: 2025,
+        birthDate: "1946-03-14",
+        passingDate: "2025-11-02",
+        relationship: "Grandmother",
+        tribute:
+          "Her door was always open, the kettle always warm, and her prayers carried our whole family.",
+        photoUrl: "/images/memorial-amina.jpg",
+        photoCropX: 50,
+        photoCropY: 42,
+        photoZoom: 1,
+        causes: [
+          { name: "Islamic Relief Water Wells", url: "https://www.islamic-relief.org" },
+          { name: "Penny Appeal Orphan Care", url: "https://pennyappeal.org" },
+          { name: "Al-Noor Community Food Bank", url: "https://www.feedingamerica.org" },
+        ],
+        status: "published",
+        reviewNote: null,
+        creatorName: "Layla Al-Mansoor",
+        creatorEmail: "layla@example.com",
+        duaCount: 1248,
+        createdAt: daysAgo(30),
+        updatedAt: daysAgo(29),
+        publishedAt: daysAgo(29),
+      },
+      {
+        slug: "dr-yusuf-ibrahim",
+        fullName: "Dr. Yusuf Ibrahim",
+        pronoun: "male",
+        birthYear: 1953,
+        passingYear: 2026,
+        birthDate: "1953-08-22",
+        passingDate: "2026-04-18",
+        relationship: "Father",
+        tribute:
+          "A quiet pediatrician who never turned away a family in need and taught us to serve with gentleness.",
+        photoUrl: "/images/memorial-yusuf.jpg",
+        photoCropX: 50,
+        photoCropY: 38,
+        photoZoom: 1,
+        causes: [
+          { name: "Doctors Without Borders", url: "https://www.doctorswithoutborders.org" },
+          { name: "PCRF Medical Aid", url: "https://www.pcrf.net" },
+        ],
+        status: "published",
+        reviewNote: null,
+        creatorName: "Omar Ibrahim",
+        creatorEmail: "omar@example.com",
+        duaCount: 842,
+        createdAt: daysAgo(18),
+        updatedAt: daysAgo(17),
+        publishedAt: daysAgo(17),
+      },
+      {
+        slug: "khadija-siddiqui",
+        fullName: "Khadija Siddiqui",
+        pronoun: "female",
+        birthYear: 1964,
+        passingYear: 2026,
+        birthDate: "1964-10-05",
+        passingDate: "2026-09-11",
+        relationship: "Mother",
+        tribute:
+          "She taught three generations of children to read the Quran with patience, warmth, and laughter.",
+        photoUrl: "/images/memorial-khadija.jpg",
+        photoCropX: 50,
+        photoCropY: 40,
+        photoZoom: 1,
+        causes: [
+          { name: "The Citizens Foundation Schools", url: "https://www.tcf.org.pk" },
+          { name: "Charity: Water", url: "https://www.charitywater.org" },
+        ],
+        status: "published",
+        reviewNote: null,
+        creatorName: "Zainab Siddiqui",
+        creatorEmail: "zainab@example.com",
+        duaCount: 519,
+        createdAt: daysAgo(10),
+        updatedAt: daysAgo(9),
+        publishedAt: daysAgo(9),
+      },
+      {
+        slug: "tariq-haddad",
+        fullName: "Tariq Haddad",
+        pronoun: "male",
+        birthYear: 1979,
+        passingYear: 2026,
+        birthDate: "1979-06-12",
+        passingDate: "2026-11-28",
+        relationship: "Brother",
+        tribute:
+          "Always the first to help a neighbor move, mentor a young engineer, or share a quiet meal.",
+        photoUrl: "/images/memorial-tariq.jpg",
+        photoCropX: 50,
+        photoCropY: 40,
+        photoZoom: 1,
+        causes: [
+          { name: "Mercy Without Limits", url: "https://mwlimits.org" },
+          { name: "Khan Academy Free Learning", url: "https://www.khanacademy.org" },
+        ],
+        status: "pending",
+        reviewNote: null,
+        creatorName: "Nadia Haddad",
+        creatorEmail: "nadia@example.com",
+        duaCount: 0,
+        createdAt: daysAgo(1),
+        updatedAt: daysAgo(1),
+        publishedAt: null,
+      },
+    ])
+    .returning();
+
+  // Seed a few recent dua logs for the weekly summary counts
+  const publishedIds = inserted
+    .filter((m) => m.status === "published")
+    .map((m) => m.id);
+
+  const sampleLogs: {
+    memorialId: number;
+    deviceId: string;
+    duaDate: string;
+    createdAt: Date;
+  }[] = [];
+
+  publishedIds.forEach((memorialId, idx) => {
+    const count = idx === 0 ? 12 : idx === 1 ? 8 : 5;
+    for (let i = 0; i < count; i++) {
+      const d = daysAgo(i % 5);
+      sampleLogs.push({
+        memorialId,
+        deviceId: `seed-visitor-${idx}-${i}`,
+        duaDate: d.toISOString().slice(0, 10),
+        createdAt: d,
+      });
+    }
+  });
+
+  if (sampleLogs.length > 0) {
+    await db.insert(duaLogsTable).values(sampleLogs).onConflictDoNothing();
+  }
+
+  logger.info({ seeded: inserted.length }, "Seeded initial Quboor memorials");
+}

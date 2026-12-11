@@ -1,0 +1,78 @@
+import {
+  pgTable,
+  serial,
+  text,
+  integer,
+  real,
+  timestamp,
+  jsonb,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod/v4";
+
+export interface MemorialCauseRecord {
+  name: string;
+  url: string;
+}
+
+export const memorialsTable = pgTable("memorials", {
+  id: serial("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  fullName: text("full_name").notNull().default(""),
+  pronoun: text("pronoun").notNull().default("male"),
+  mode: text("mode").notNull().default("memorial"),
+  birthYear: integer("birth_year"),
+  passingYear: integer("passing_year"),
+  birthDate: text("birth_date"),
+  passingDate: text("passing_date"),
+  janazahAt: text("janazah_at"),
+  janazahLocationName: text("janazah_location_name"),
+  janazahMapUrl: text("janazah_map_url"),
+  extraJanazahNotes: text("extra_janazah_notes"),
+  relationship: text("relationship"),
+  tribute: text("tribute"),
+  photoUrl: text("photo_url"),
+  photoCropX: real("photo_crop_x").notNull().default(50),
+  photoCropY: real("photo_crop_y").notNull().default(50),
+  photoZoom: real("photo_zoom").notNull().default(1),
+  causes: jsonb("causes").$type<MemorialCauseRecord[]>().notNull().default([]),
+  status: text("status").notNull().default("draft"),
+  reviewNote: text("review_note"),
+  creatorName: text("creator_name").notNull(),
+  creatorEmail: text("creator_email").notNull(),
+  duaCount: integer("dua_count").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+});
+
+export const duaLogsTable = pgTable(
+  "dua_logs",
+  {
+    id: serial("id").primaryKey(),
+    memorialId: integer("memorial_id")
+      .notNull()
+      .references(() => memorialsTable.id, { onDelete: "cascade" }),
+    deviceId: text("device_id").notNull(),
+    duaDate: text("dua_date").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("dua_logs_memorial_device_date_idx").on(
+      table.memorialId,
+      table.deviceId,
+      table.duaDate,
+    ),
+  ],
+);
+
+export const insertMemorialSchema = createInsertSchema(memorialsTable).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertMemorial = z.infer<typeof insertMemorialSchema>;
+export type MemorialRow = typeof memorialsTable.$inferSelect;
+export type DuaLogRow = typeof duaLogsTable.$inferSelect;

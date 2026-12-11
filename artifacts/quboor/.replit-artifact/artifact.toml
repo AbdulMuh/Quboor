@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Quboor"
+description = "A quiet memorial platform where families create tribute pages for loved ones they have lost, and visitors browse, search, or discover memorials to make dua for them."
+version = "1.0.0"
+id = "artifacts/quboor"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23554
+
+[services.development]
+run = "pnpm --filter @workspace/quboor run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/quboor", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/quboor/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23554"
+BASE_PATH = "/"
