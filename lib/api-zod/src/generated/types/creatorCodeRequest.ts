@@ -6,10 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export interface ReviewerSession {
-  authenticated: boolean;
-  /** @nullable */
-  name: string | null;
-  /** @nullable */
-  email: string | null;
+export interface CreatorCodeRequest {
+  /**
+     * @minLength 8
+     * @maxLength 20
+     */
+  phone: string;
 }

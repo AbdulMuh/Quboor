@@ -53,3 +53,9 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# Local secrets
+/.env
+
+# Agent worktrees
+/.claude/worktrees/

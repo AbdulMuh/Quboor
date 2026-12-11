@@ -1,5 +1,5 @@
-import { Router, type IRouter } from "express";
-import { and, desc, eq, gte, ilike, ne, or, sql } from "drizzle-orm";
+import { Router, type IRouter, type Request } from "express";
+import { and, desc, eq, gte, ilike, or, sql } from "drizzle-orm";
 import { db, duaLogsTable, memorialsTable } from "@workspace/db";
 import {
   CreateMemorialDraftBody,
@@ -11,21 +11,24 @@ import {
   GetDuaStatusResponse,
   GetMemorialParams,
   GetMemorialResponse,
-  GetRandomMemorialQueryParams,
-  GetRandomMemorialResponse,
   ListCreatorMemorialsResponse,
   ListPublishedMemorialsQueryParams,
   ListPublishedMemorialsResponse,
   MakeDuaBody,
   MakeDuaParams,
   MakeDuaResponse,
-  SubmitMemorialForReviewParams,
-  SubmitMemorialForReviewResponse,
+  PublishMemorialParams,
+  PublishMemorialResponse,
+  SwitchMemorialModeParams,
+  SwitchMemorialModeResponse,
   UpdateMemorialBody,
   UpdateMemorialParams,
   UpdateMemorialResponse,
 } from "@workspace/api-zod";
 import { readCreatorSession } from "../lib/session";
+import { logEvent } from "../lib/events";
+import { recordDuaNotification } from "../lib/notifications";
+import { rateLimitByIp } from "../lib/rateLimit";
 import {
   extractYear,
   formatMemorial,
@@ -35,8 +38,17 @@ import {
 } from "../lib/memorialMapper";
 
 const router: IRouter = Router();
+const duaLimit = rateLimitByIp({ windowMs: 60_000, max: 30 });
 
-// GET /memorials - List published memorials with optional search
+function isMemorialOwner(
+  req: Request,
+  creatorId: string,
+): boolean {
+  const session = readCreatorSession(req);
+  return session.authenticated && session.ownerId === creatorId;
+}
+
+// GET /memorials - List published memorial-mode pages with optional search
 router.get("/memorials", async (req, res): Promise<void> => {
   const query = ListPublishedMemorialsQueryParams.safeParse(req.query);
   if (!query.success) {
@@ -45,15 +57,21 @@ router.get("/memorials", async (req, res): Promise<void> => {
   }
 
   const search = query.data.search?.trim();
+  // Browse/search shows memorial-mode pages only. Funeral pages are reachable by
+  // their shared link (GET /memorials/:id) but are not listed.
+  const listable = and(
+    eq(memorialsTable.status, "published"),
+    eq(memorialsTable.mode, "memorial"),
+  );
   const whereClause = search
     ? and(
-        eq(memorialsTable.status, "published"),
+        listable,
         or(
           ilike(memorialsTable.fullName, `%${search}%`),
           ilike(memorialsTable.tribute, `%${search}%`),
         ),
       )
-    : eq(memorialsTable.status, "published");
+    : listable;
 
   const rows = await db
     .select()
@@ -95,49 +113,6 @@ router.get("/memorials/stats", async (_req, res): Promise<void> => {
   );
 });
 
-// GET /memorials/random - Random published memorial
-router.get("/memorials/random", async (req, res): Promise<void> => {
-  const query = GetRandomMemorialQueryParams.safeParse(req.query);
-  if (!query.success) {
-    res.status(400).json({ error: query.error.message });
-    return;
-  }
-
-  const excludeId = query.data.excludeId;
-  const conditions = [eq(memorialsTable.status, "published")];
-  if (excludeId !== undefined) {
-    conditions.push(ne(memorialsTable.id, excludeId));
-  }
-
-  let [row] = await db
-    .select()
-    .from(memorialsTable)
-    .where(and(...conditions))
-    .orderBy(sql`random()`)
-    .limit(1);
-
-  if (!row && excludeId !== undefined) {
-    [row] = await db
-      .select()
-      .from(memorialsTable)
-      .where(eq(memorialsTable.status, "published"))
-      .orderBy(sql`random()`)
-      .limit(1);
-  }
-
-  if (!row) {
-    res.status(404).json({ error: "No published memorials available yet." });
-    return;
-  }
-
-  const weeklyMap = await getWeeklyDuaCounts([row.id]);
-  res.json(
-    GetRandomMemorialResponse.parse(
-      formatMemorial(row, weeklyMap.get(row.id) ?? 0),
-    ),
-  );
-});
-
 // GET /memorials/:id - Get single memorial
 router.get("/memorials/:id", async (req, res): Promise<void> => {
   const params = GetMemorialParams.safeParse(req.params);
@@ -156,6 +131,11 @@ router.get("/memorials/:id", async (req, res): Promise<void> => {
     return;
   }
 
+  if (row.status !== "published" && !isMemorialOwner(req, row.creatorEmail)) {
+    res.status(404).json({ error: "Memorial not found." });
+    return;
+  }
+
   const weeklyMap = await getWeeklyDuaCounts([row.id]);
   res.json(
     GetMemorialResponse.parse(formatMemorial(row, weeklyMap.get(row.id) ?? 0)),
@@ -165,7 +145,7 @@ router.get("/memorials/:id", async (req, res): Promise<void> => {
 // POST /memorials - Create a new draft
 router.post("/memorials", async (req, res): Promise<void> => {
   const session = readCreatorSession(req);
-  if (!session.authenticated || !session.name || !session.email) {
+  if (!session.authenticated || !session.name || !session.ownerId) {
     res.status(401).json({ error: "Please sign in to create a memorial." });
     return;
   }
@@ -187,10 +167,15 @@ router.post("/memorials", async (req, res): Promise<void> => {
       slug: makeSlug(fullName || "draft"),
       fullName,
       pronoun: data.pronoun ?? "male",
+      mode: "funeral",
       birthYear,
       passingYear,
       birthDate: data.birthDate ?? null,
       passingDate: data.passingDate ?? null,
+      janazahAt: data.janazahAt ?? null,
+      janazahLocationName: data.janazahLocationName?.trim() || null,
+      janazahMapUrl: data.janazahMapUrl ?? null,
+      extraJanazahNotes: data.extraJanazahNotes?.trim() || null,
       relationship: data.relationship ?? null,
       tribute: data.tribute ?? null,
       photoUrl: data.photoUrl ?? null,
@@ -201,11 +186,12 @@ router.post("/memorials", async (req, res): Promise<void> => {
       status: "draft",
       reviewNote: null,
       creatorName: session.name,
-      creatorEmail: session.email,
+      creatorEmail: session.ownerId,
       duaCount: 0,
     })
     .returning();
 
+  logEvent("page_created", { memorialId: created.id });
   res.status(201).json(CreateMemorialDraftResponse.parse(formatMemorial(created, 0)));
 });
 
@@ -233,6 +219,11 @@ router.patch("/memorials/:id", async (req, res): Promise<void> => {
     return;
   }
 
+  if (!isMemorialOwner(req, existing.creatorEmail)) {
+    res.status(404).json({ error: "Memorial not found." });
+    return;
+  }
+
   const data = parsed.data;
   const nextBirthDate =
     data.birthDate !== undefined ? data.birthDate : existing.birthDate;
@@ -250,6 +241,14 @@ router.patch("/memorials/:id", async (req, res): Promise<void> => {
       : data.passingDate !== undefined
         ? extractYear(nextPassingDate)
         : existing.passingYear;
+  const nextJanazahLocationName =
+    data.janazahLocationName !== undefined
+      ? data.janazahLocationName?.trim() || null
+      : existing.janazahLocationName;
+  const nextExtraJanazahNotes =
+    data.extraJanazahNotes !== undefined
+      ? data.extraJanazahNotes?.trim() || null
+      : existing.extraJanazahNotes;
 
   const [updated] = await db
     .update(memorialsTable)
@@ -258,6 +257,12 @@ router.patch("/memorials/:id", async (req, res): Promise<void> => {
       pronoun: data.pronoun !== undefined ? data.pronoun : existing.pronoun,
       birthDate: nextBirthDate,
       passingDate: nextPassingDate,
+      janazahAt:
+        data.janazahAt !== undefined ? data.janazahAt : existing.janazahAt,
+      janazahLocationName: nextJanazahLocationName,
+      janazahMapUrl:
+        data.janazahMapUrl !== undefined ? data.janazahMapUrl : existing.janazahMapUrl,
+      extraJanazahNotes: nextExtraJanazahNotes,
       birthYear: nextBirthYear,
       passingYear: nextPassingYear,
       relationship:
@@ -294,22 +299,30 @@ router.delete("/memorials/:id", async (req, res): Promise<void> => {
     return;
   }
 
-  const [deleted] = await db
-    .delete(memorialsTable)
-    .where(eq(memorialsTable.id, params.data.id))
-    .returning();
+  const [existing] = await db
+    .select()
+    .from(memorialsTable)
+    .where(eq(memorialsTable.id, params.data.id));
 
-  if (!deleted) {
+  if (
+    !existing ||
+    !isMemorialOwner(req, existing.creatorEmail) ||
+    existing.status !== "draft"
+  ) {
     res.status(404).json({ error: "Memorial not found." });
     return;
   }
 
+  await db
+    .delete(memorialsTable)
+    .where(eq(memorialsTable.id, params.data.id));
+
   res.sendStatus(204);
 });
 
-// POST /memorials/:id/submit - Submit draft or revised page for moderator review
+// POST /memorials/:id/submit - Publish a creator's page immediately for the demo
 router.post("/memorials/:id/submit", async (req, res): Promise<void> => {
-  const params = SubmitMemorialForReviewParams.safeParse(req.params);
+  const params = PublishMemorialParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
     return;
@@ -325,9 +338,20 @@ router.post("/memorials/:id/submit", async (req, res): Promise<void> => {
     return;
   }
 
+  if (!isMemorialOwner(req, existing.creatorEmail)) {
+    res.status(404).json({ error: "Memorial not found." });
+    return;
+  }
+
   if (!existing.fullName || existing.fullName.trim().length < 2) {
     res.status(400).json({
       error: "Please enter the full name of your loved one before submitting.",
+    });
+    return;
+  }
+  if (!existing.janazahAt || !existing.janazahLocationName?.trim()) {
+    res.status(400).json({
+      error: "Please add the janazah date, time, and location before publishing.",
     });
     return;
   }
@@ -335,23 +359,74 @@ router.post("/memorials/:id/submit", async (req, res): Promise<void> => {
   const [updated] = await db
     .update(memorialsTable)
     .set({
-      status: "pending",
+      status: "published",
       reviewNote: null,
+      publishedAt: existing.publishedAt ?? new Date(),
       updatedAt: new Date(),
     })
     .where(eq(memorialsTable.id, params.data.id))
     .returning();
 
+  logEvent("share_tapped", { memorialId: updated.id });
+
   const weeklyMap = await getWeeklyDuaCounts([updated.id]);
   res.json(
-    SubmitMemorialForReviewResponse.parse(
+    PublishMemorialResponse.parse(
+      formatMemorial(updated, weeklyMap.get(updated.id) ?? 0),
+    ),
+  );
+});
+
+// POST /memorials/:id/switch-mode - Owner-controlled Funeral -> Memorial transition
+router.post("/memorials/:id/switch-mode", async (req, res): Promise<void> => {
+  const params = SwitchMemorialModeParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const [existing] = await db
+    .select()
+    .from(memorialsTable)
+    .where(eq(memorialsTable.id, params.data.id));
+
+  if (
+    !existing ||
+    existing.status !== "published" ||
+    !isMemorialOwner(req, existing.creatorEmail)
+  ) {
+    res.status(404).json({ error: "Memorial not found." });
+    return;
+  }
+
+  if (existing.mode === "memorial") {
+    const weeklyMap = await getWeeklyDuaCounts([existing.id]);
+    res.json(
+      SwitchMemorialModeResponse.parse(
+        formatMemorial(existing, weeklyMap.get(existing.id) ?? 0),
+      ),
+    );
+    return;
+  }
+
+  const [updated] = await db
+    .update(memorialsTable)
+    .set({ mode: "memorial", updatedAt: new Date() })
+    .where(eq(memorialsTable.id, existing.id))
+    .returning();
+
+  logEvent("mode_switched", { memorialId: updated.id, source: "memorial" });
+
+  const weeklyMap = await getWeeklyDuaCounts([updated.id]);
+  res.json(
+    SwitchMemorialModeResponse.parse(
       formatMemorial(updated, weeklyMap.get(updated.id) ?? 0),
     ),
   );
 });
 
 // POST /memorials/:id/dua - Record a dua (honest 1 per device per page per day)
-router.post("/memorials/:id/dua", async (req, res): Promise<void> => {
+router.post("/memorials/:id/dua", duaLimit, async (req, res): Promise<void> => {
   const params = MakeDuaParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
@@ -374,6 +449,11 @@ router.post("/memorials/:id/dua", async (req, res): Promise<void> => {
     return;
   }
 
+  if (memorial.status !== "published") {
+    res.status(404).json({ error: "Memorial not found." });
+    return;
+  }
+
   const today = getUtcDateString();
   const inserted = await db
     .insert(duaLogsTable)
@@ -381,6 +461,7 @@ router.post("/memorials/:id/dua", async (req, res): Promise<void> => {
       memorialId: memorial.id,
       deviceId: body.data.deviceId,
       duaDate: today,
+      source: body.data.source ?? "page",
     })
     .onConflictDoNothing()
     .returning();
@@ -406,13 +487,30 @@ router.post("/memorials/:id/dua", async (req, res): Promise<void> => {
     .where(eq(memorialsTable.id, memorial.id))
     .returning();
 
+  logEvent("dua_completed", {
+    memorialId: updated.id,
+    deviceId: body.data.deviceId,
+    source: body.data.source ?? "page",
+  });
+
+  // The family's phone polls for this. A failure here must never undo the dua.
+  try {
+    await recordDuaNotification({
+      memorialId: updated.id,
+      mode: updated.mode,
+      source: body.data.source ?? "page",
+    });
+  } catch (err) {
+    req.log.error({ err }, "Failed to record dua notification");
+  }
+
   res.json(
     MakeDuaResponse.parse({
       memorialId: updated.id,
       duaCount: updated.duaCount,
       counted: true,
       message:
-        "Ameen. Your dua has been counted and shared with their family in their weekly summary.",
+        "Ameen. Your dua has been counted, and their family will be told.",
     }),
   );
 });
@@ -433,6 +531,11 @@ router.get(
       .where(eq(memorialsTable.id, params.data.id));
 
     if (!memorial) {
+      res.status(404).json({ error: "Memorial not found." });
+      return;
+    }
+
+    if (memorial.status !== "published") {
       res.status(404).json({ error: "Memorial not found." });
       return;
     }
@@ -462,7 +565,7 @@ router.get(
 // GET /creator/memorials - All memorials belonging to the signed-in creator
 router.get("/creator/memorials", async (req, res): Promise<void> => {
   const session = readCreatorSession(req);
-  if (!session.authenticated || !session.email) {
+  if (!session.authenticated || !session.ownerId) {
     res.json(ListCreatorMemorialsResponse.parse([]));
     return;
   }
@@ -470,7 +573,7 @@ router.get("/creator/memorials", async (req, res): Promise<void> => {
   const rows = await db
     .select()
     .from(memorialsTable)
-    .where(eq(memorialsTable.creatorEmail, session.email))
+    .where(eq(memorialsTable.creatorEmail, session.ownerId))
     .orderBy(desc(memorialsTable.updatedAt));
 
   const weeklyMap = await getWeeklyDuaCounts(rows.map((r) => r.id));
@@ -482,7 +585,7 @@ router.get("/creator/memorials", async (req, res): Promise<void> => {
 // GET /creator/summary - Creator dashboard summary & weekly dua digest
 router.get("/creator/summary", async (req, res): Promise<void> => {
   const session = readCreatorSession(req);
-  if (!session.authenticated || !session.email) {
+  if (!session.authenticated || !session.ownerId) {
     res.json(
       GetCreatorSummaryResponse.parse({
         totalPages: 0,
@@ -501,7 +604,7 @@ router.get("/creator/summary", async (req, res): Promise<void> => {
   const rows = await db
     .select()
     .from(memorialsTable)
-    .where(eq(memorialsTable.creatorEmail, session.email))
+    .where(eq(memorialsTable.creatorEmail, session.ownerId))
     .orderBy(desc(memorialsTable.updatedAt));
 
   const ids = rows.map((r) => r.id);

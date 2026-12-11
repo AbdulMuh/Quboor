@@ -26,23 +26,27 @@ import type {
 
 import type {
   CommunityStats,
+  CreatorCodeInstructions,
+  CreatorCodeRequest,
+  CreatorCodeVerification,
   CreatorSession,
-  CreatorSignInInput,
   CreatorSummary,
   DuaStatus,
   ErrorEnvelope,
-  GetRandomMemorialParams,
   HealthStatus,
-  ListModerationQueueParams,
+  LaunchGoodCampaignDetails,
+  LaunchGoodCampaignSearchResult,
   ListPublishedMemorialsParams,
   MakeDuaInput,
   MakeDuaResult,
+  MarkNotificationsReadInput,
   Memorial,
   MemorialInput,
   MemorialUpdate,
-  ModerationDecisionInput,
-  ReviewerSession,
-  ReviewerSignInInput,
+  NotificationFeed,
+  NotificationReadResult,
+  SearchLaunchGoodCampaignsParams,
+  TrackEventInput,
   UploadUrlRequest,
   UploadUrlResponse
 } from './api.schemas';
@@ -309,78 +313,6 @@ export function useGetCreatorSession<TData = Awaited<ReturnType<typeof getCreato
 
 
 
-export const getSignInCreatorUrl = () => {
-
-
-
-
-  return `/api/session`
-}
-
-/**
- * @summary Sign in as a creator with name and email
- */
-export const signInCreator = async (creatorSignInInput: CreatorSignInInput, options?: Parameters<typeof customFetch>[1]): Promise<CreatorSession> => {
-
-  return customFetch<CreatorSession>(getSignInCreatorUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(creatorSignInInput)
-  }
-);}
-
-
-
-
-
-export const getSignInCreatorMutationKey = () => ['signInCreator'] as const;
-
-export const getSignInCreatorMutationOptions = <TError = ErrorType<ErrorEnvelope>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signInCreator>>, TError,SignInCreatorMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof signInCreator>>, TError,SignInCreatorMutationVariables, TContext> => {
-
-const mutationKey = getSignInCreatorMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof signInCreator>>, SignInCreatorMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  signInCreator(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type SignInCreatorMutationResult = NonNullable<Awaited<ReturnType<typeof signInCreator>>>
-    export type SignInCreatorMutationBody = BodyType<CreatorSignInInput>
-    export type SignInCreatorMutationError = ErrorType<ErrorEnvelope>
-    export type SignInCreatorMutationVariables = {data: BodyType<CreatorSignInInput>}
-
-    /** @summary Sign in as a creator with name and email */
-export const useSignInCreator = <TError = ErrorType<ErrorEnvelope>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signInCreator>>, TError,SignInCreatorMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof signInCreator>>,
-        TError,
-        SignInCreatorMutationVariables,
-        TContext
-      > => {
-      return useMutation(getSignInCreatorMutationOptions(options), queryClient);
-    }
-
 export const getSignOutCreatorUrl = () => {
 
 
@@ -453,20 +385,164 @@ export const useSignOutCreator = <TError = ErrorType<unknown>,
       return useMutation(getSignOutCreatorMutationOptions(options), queryClient);
     }
 
-export const getGetReviewerSessionUrl = () => {
+export const getRequestCreatorCodeUrl = () => {
 
 
 
 
-  return `/api/reviewer/session`
+  return `/api/auth/request-code`
 }
 
 /**
- * @summary Get current reviewer session
+ * @summary Request the fixed demo verification code
  */
-export const getReviewerSession = async ( options?: Parameters<typeof customFetch>[1]): Promise<ReviewerSession> => {
+export const requestCreatorCode = async (creatorCodeRequest: CreatorCodeRequest, options?: Parameters<typeof customFetch>[1]): Promise<CreatorCodeInstructions> => {
 
-  return customFetch<ReviewerSession>(getGetReviewerSessionUrl(),
+  return customFetch<CreatorCodeInstructions>(getRequestCreatorCodeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(creatorCodeRequest)
+  }
+);}
+
+
+
+
+
+export const getRequestCreatorCodeMutationKey = () => ['requestCreatorCode'] as const;
+
+export const getRequestCreatorCodeMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestCreatorCode>>, TError,RequestCreatorCodeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestCreatorCode>>, TError,RequestCreatorCodeMutationVariables, TContext> => {
+
+const mutationKey = getRequestCreatorCodeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestCreatorCode>>, RequestCreatorCodeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestCreatorCode(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestCreatorCodeMutationResult = NonNullable<Awaited<ReturnType<typeof requestCreatorCode>>>
+    export type RequestCreatorCodeMutationBody = BodyType<CreatorCodeRequest>
+    export type RequestCreatorCodeMutationError = ErrorType<ErrorEnvelope>
+    export type RequestCreatorCodeMutationVariables = {data: BodyType<CreatorCodeRequest>}
+
+    /** @summary Request the fixed demo verification code */
+export const useRequestCreatorCode = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestCreatorCode>>, TError,RequestCreatorCodeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestCreatorCode>>,
+        TError,
+        RequestCreatorCodeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestCreatorCodeMutationOptions(options), queryClient);
+    }
+
+export const getVerifyCreatorCodeUrl = () => {
+
+
+
+
+  return `/api/auth/verify-code`
+}
+
+/**
+ * @summary Verify a creator phone number with the fixed demo code
+ */
+export const verifyCreatorCode = async (creatorCodeVerification: CreatorCodeVerification, options?: Parameters<typeof customFetch>[1]): Promise<CreatorSession> => {
+
+  return customFetch<CreatorSession>(getVerifyCreatorCodeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(creatorCodeVerification)
+  }
+);}
+
+
+
+
+
+export const getVerifyCreatorCodeMutationKey = () => ['verifyCreatorCode'] as const;
+
+export const getVerifyCreatorCodeMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyCreatorCode>>, TError,VerifyCreatorCodeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof verifyCreatorCode>>, TError,VerifyCreatorCodeMutationVariables, TContext> => {
+
+const mutationKey = getVerifyCreatorCodeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyCreatorCode>>, VerifyCreatorCodeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  verifyCreatorCode(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VerifyCreatorCodeMutationResult = NonNullable<Awaited<ReturnType<typeof verifyCreatorCode>>>
+    export type VerifyCreatorCodeMutationBody = BodyType<CreatorCodeVerification>
+    export type VerifyCreatorCodeMutationError = ErrorType<ErrorEnvelope>
+    export type VerifyCreatorCodeMutationVariables = {data: BodyType<CreatorCodeVerification>}
+
+    /** @summary Verify a creator phone number with the fixed demo code */
+export const useVerifyCreatorCode = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyCreatorCode>>, TError,VerifyCreatorCodeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof verifyCreatorCode>>,
+        TError,
+        VerifyCreatorCodeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getVerifyCreatorCodeMutationOptions(options), queryClient);
+    }
+
+export const getGetMemorialSharePageUrl = (id: number,) => {
+
+
+
+
+  return `/api/share/${id}`
+}
+
+/**
+ * @summary Get a crawler-readable share page and redirect to a public memorial
+ */
+export const getMemorialSharePage = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<string> => {
+
+  return customFetch<string>(getGetMemorialSharePageUrl(id),
   {
     ...options,
     method: 'GET'
@@ -479,69 +555,69 @@ export const getReviewerSession = async ( options?: Parameters<typeof customFetc
 
 
 
-export const getGetReviewerSessionQueryKey = () => {
+export const getGetMemorialSharePageQueryKey = (id: number,) => {
     return [
-    `/api/reviewer/session`
+    `/api/share/${id}`
     ] as const;
     }
 
 
-export const getGetReviewerSessionQueryOptions = <TData = Awaited<ReturnType<typeof getReviewerSession>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReviewerSession>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getGetMemorialSharePageQueryOptions = <TData = Awaited<ReturnType<typeof getMemorialSharePage>>, TError = ErrorType<ErrorEnvelope>>(id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemorialSharePage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetReviewerSessionQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getGetMemorialSharePageQueryKey(id);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getReviewerSession>>> = ({ signal }) => getReviewerSession({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMemorialSharePage>>> = ({ signal }) => getMemorialSharePage(id, { signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getReviewerSession>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMemorialSharePage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type GetReviewerSessionQueryResult = NonNullable<Awaited<ReturnType<typeof getReviewerSession>>>
-export type GetReviewerSessionQueryError = ErrorType<unknown>
+export type GetMemorialSharePageQueryResult = NonNullable<Awaited<ReturnType<typeof getMemorialSharePage>>>
+export type GetMemorialSharePageQueryError = ErrorType<ErrorEnvelope>
 
 
-/** @summary Get current reviewer session */
-export function useGetReviewerSession<TData = Awaited<ReturnType<typeof getReviewerSession>>, TError = ErrorType<unknown>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReviewerSession>>, TError, TData>> & Pick<
+/** @summary Get a crawler-readable share page and redirect to a public memorial */
+export function useGetMemorialSharePage<TData = Awaited<ReturnType<typeof getMemorialSharePage>>, TError = ErrorType<ErrorEnvelope>>(
+ id: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemorialSharePage>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getReviewerSession>>,
+          Awaited<ReturnType<typeof getMemorialSharePage>>,
           TError,
-          Awaited<ReturnType<typeof getReviewerSession>>
+          Awaited<ReturnType<typeof getMemorialSharePage>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Get current reviewer session */
-export function useGetReviewerSession<TData = Awaited<ReturnType<typeof getReviewerSession>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReviewerSession>>, TError, TData>> & Pick<
+/** @summary Get a crawler-readable share page and redirect to a public memorial */
+export function useGetMemorialSharePage<TData = Awaited<ReturnType<typeof getMemorialSharePage>>, TError = ErrorType<ErrorEnvelope>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemorialSharePage>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getReviewerSession>>,
+          Awaited<ReturnType<typeof getMemorialSharePage>>,
           TError,
-          Awaited<ReturnType<typeof getReviewerSession>>
+          Awaited<ReturnType<typeof getMemorialSharePage>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Get current reviewer session */
-export function useGetReviewerSession<TData = Awaited<ReturnType<typeof getReviewerSession>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReviewerSession>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+/** @summary Get a crawler-readable share page and redirect to a public memorial */
+export function useGetMemorialSharePage<TData = Awaited<ReturnType<typeof getMemorialSharePage>>, TError = ErrorType<ErrorEnvelope>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemorialSharePage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Get current reviewer session */
-export function useGetReviewerSession<TData = Awaited<ReturnType<typeof getReviewerSession>>, TError = ErrorType<unknown>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReviewerSession>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+/** @summary Get a crawler-readable share page and redirect to a public memorial */
+export function useGetMemorialSharePage<TData = Awaited<ReturnType<typeof getMemorialSharePage>>, TError = ErrorType<ErrorEnvelope>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemorialSharePage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getGetReviewerSessionQueryOptions(options)
+  const queryOptions = getGetMemorialSharePageQueryOptions(id,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -554,95 +630,23 @@ export function useGetReviewerSession<TData = Awaited<ReturnType<typeof getRevie
 
 
 
-export const getSignInReviewerUrl = () => {
+export const getGetMemorialShareCardUrl = (id: number,) => {
 
 
 
 
-  return `/api/reviewer/session`
+  return `/api/share/${id}/card.svg`
 }
 
 /**
- * @summary Sign in as a reviewer with name, email, and access code
+ * @summary Generate a downloadable QR share card for a public memorial
  */
-export const signInReviewer = async (reviewerSignInInput: ReviewerSignInInput, options?: Parameters<typeof customFetch>[1]): Promise<ReviewerSession> => {
+export const getMemorialShareCard = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
 
-  return customFetch<ReviewerSession>(getSignInReviewerUrl(),
+  return customFetch<Blob>(getGetMemorialShareCardUrl(id),
   {
     ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(reviewerSignInInput)
-  }
-);}
-
-
-
-
-
-export const getSignInReviewerMutationKey = () => ['signInReviewer'] as const;
-
-export const getSignInReviewerMutationOptions = <TError = ErrorType<ErrorEnvelope>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signInReviewer>>, TError,SignInReviewerMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof signInReviewer>>, TError,SignInReviewerMutationVariables, TContext> => {
-
-const mutationKey = getSignInReviewerMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof signInReviewer>>, SignInReviewerMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  signInReviewer(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type SignInReviewerMutationResult = NonNullable<Awaited<ReturnType<typeof signInReviewer>>>
-    export type SignInReviewerMutationBody = BodyType<ReviewerSignInInput>
-    export type SignInReviewerMutationError = ErrorType<ErrorEnvelope>
-    export type SignInReviewerMutationVariables = {data: BodyType<ReviewerSignInInput>}
-
-    /** @summary Sign in as a reviewer with name, email, and access code */
-export const useSignInReviewer = <TError = ErrorType<ErrorEnvelope>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signInReviewer>>, TError,SignInReviewerMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof signInReviewer>>,
-        TError,
-        SignInReviewerMutationVariables,
-        TContext
-      > => {
-      return useMutation(getSignInReviewerMutationOptions(options), queryClient);
-    }
-
-export const getSignOutReviewerUrl = () => {
-
-
-
-
-  return `/api/reviewer/session`
-}
-
-/**
- * @summary Sign out of reviewer session
- */
-export const signOutReviewer = async ( options?: Parameters<typeof customFetch>[1]): Promise<ReviewerSession> => {
-
-  return customFetch<ReviewerSession>(getSignOutReviewerUrl(),
-  {
-    ...options,
-    method: 'DELETE'
+    method: 'GET'
 
 
   }
@@ -652,51 +656,181 @@ export const signOutReviewer = async ( options?: Parameters<typeof customFetch>[
 
 
 
-export const getSignOutReviewerMutationKey = () => ['signOutReviewer'] as const;
-
-export const getSignOutReviewerMutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signOutReviewer>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof signOutReviewer>>, TError,void, TContext> => {
-
-const mutationKey = getSignOutReviewerMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof signOutReviewer>>, void> = () => {
-
-
-          return  signOutReviewer(requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type SignOutReviewerMutationResult = NonNullable<Awaited<ReturnType<typeof signOutReviewer>>>
-
-    export type SignOutReviewerMutationError = ErrorType<unknown>
-
-
-    /** @summary Sign out of reviewer session */
-export const useSignOutReviewer = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof signOutReviewer>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof signOutReviewer>>,
-        TError,
-        void,
-        TContext
-      > => {
-      return useMutation(getSignOutReviewerMutationOptions(options), queryClient);
+export const getGetMemorialShareCardQueryKey = (id: number,) => {
+    return [
+    `/api/share/${id}/card.svg`
+    ] as const;
     }
+
+
+export const getGetMemorialShareCardQueryOptions = <TData = Awaited<ReturnType<typeof getMemorialShareCard>>, TError = ErrorType<ErrorEnvelope>>(id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemorialShareCard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMemorialShareCardQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMemorialShareCard>>> = ({ signal }) => getMemorialShareCard(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMemorialShareCard>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMemorialShareCardQueryResult = NonNullable<Awaited<ReturnType<typeof getMemorialShareCard>>>
+export type GetMemorialShareCardQueryError = ErrorType<ErrorEnvelope>
+
+
+/** @summary Generate a downloadable QR share card for a public memorial */
+export function useGetMemorialShareCard<TData = Awaited<ReturnType<typeof getMemorialShareCard>>, TError = ErrorType<ErrorEnvelope>>(
+ id: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemorialShareCard>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMemorialShareCard>>,
+          TError,
+          Awaited<ReturnType<typeof getMemorialShareCard>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Generate a downloadable QR share card for a public memorial */
+export function useGetMemorialShareCard<TData = Awaited<ReturnType<typeof getMemorialShareCard>>, TError = ErrorType<ErrorEnvelope>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemorialShareCard>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMemorialShareCard>>,
+          TError,
+          Awaited<ReturnType<typeof getMemorialShareCard>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Generate a downloadable QR share card for a public memorial */
+export function useGetMemorialShareCard<TData = Awaited<ReturnType<typeof getMemorialShareCard>>, TError = ErrorType<ErrorEnvelope>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemorialShareCard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Generate a downloadable QR share card for a public memorial */
+export function useGetMemorialShareCard<TData = Awaited<ReturnType<typeof getMemorialShareCard>>, TError = ErrorType<ErrorEnvelope>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemorialShareCard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMemorialShareCardQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetMemorialShareCardPngUrl = (id: number,) => {
+
+
+
+
+  return `/api/share/${id}/card.png`
+}
+
+/**
+ * @summary PNG share card with QR code (used for link previews and downloads)
+ */
+export const getMemorialShareCardPng = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetMemorialShareCardPngUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMemorialShareCardPngQueryKey = (id: number,) => {
+    return [
+    `/api/share/${id}/card.png`
+    ] as const;
+    }
+
+
+export const getGetMemorialShareCardPngQueryOptions = <TData = Awaited<ReturnType<typeof getMemorialShareCardPng>>, TError = ErrorType<ErrorEnvelope>>(id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemorialShareCardPng>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMemorialShareCardPngQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMemorialShareCardPng>>> = ({ signal }) => getMemorialShareCardPng(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMemorialShareCardPng>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMemorialShareCardPngQueryResult = NonNullable<Awaited<ReturnType<typeof getMemorialShareCardPng>>>
+export type GetMemorialShareCardPngQueryError = ErrorType<ErrorEnvelope>
+
+
+/** @summary PNG share card with QR code (used for link previews and downloads) */
+export function useGetMemorialShareCardPng<TData = Awaited<ReturnType<typeof getMemorialShareCardPng>>, TError = ErrorType<ErrorEnvelope>>(
+ id: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemorialShareCardPng>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMemorialShareCardPng>>,
+          TError,
+          Awaited<ReturnType<typeof getMemorialShareCardPng>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary PNG share card with QR code (used for link previews and downloads) */
+export function useGetMemorialShareCardPng<TData = Awaited<ReturnType<typeof getMemorialShareCardPng>>, TError = ErrorType<ErrorEnvelope>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemorialShareCardPng>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMemorialShareCardPng>>,
+          TError,
+          Awaited<ReturnType<typeof getMemorialShareCardPng>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary PNG share card with QR code (used for link previews and downloads) */
+export function useGetMemorialShareCardPng<TData = Awaited<ReturnType<typeof getMemorialShareCardPng>>, TError = ErrorType<ErrorEnvelope>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemorialShareCardPng>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary PNG share card with QR code (used for link previews and downloads) */
+export function useGetMemorialShareCardPng<TData = Awaited<ReturnType<typeof getMemorialShareCardPng>>, TError = ErrorType<ErrorEnvelope>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMemorialShareCardPng>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMemorialShareCardPngQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getListPublishedMemorialsUrl = (params?: ListPublishedMemorialsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -979,114 +1113,6 @@ export function useGetCommunityStats<TData = Awaited<ReturnType<typeof getCommun
 
 
 
-export const getGetRandomMemorialUrl = (params?: GetRandomMemorialParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/api/memorials/random?${stringifiedParams}` : `/api/memorials/random`
-}
-
-/**
- * @summary Fetch a random published memorial
- */
-export const getRandomMemorial = async (params?: GetRandomMemorialParams, options?: Parameters<typeof customFetch>[1]): Promise<Memorial> => {
-
-  return customFetch<Memorial>(getGetRandomMemorialUrl(params),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getGetRandomMemorialQueryKey = (params?: GetRandomMemorialParams,) => {
-    return [
-    `/api/memorials/random`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getGetRandomMemorialQueryOptions = <TData = Awaited<ReturnType<typeof getRandomMemorial>>, TError = ErrorType<ErrorEnvelope>>(params?: GetRandomMemorialParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRandomMemorial>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetRandomMemorialQueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getRandomMemorial>>> = ({ signal }) => getRandomMemorial(params, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRandomMemorial>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type GetRandomMemorialQueryResult = NonNullable<Awaited<ReturnType<typeof getRandomMemorial>>>
-export type GetRandomMemorialQueryError = ErrorType<ErrorEnvelope>
-
-
-/** @summary Fetch a random published memorial */
-export function useGetRandomMemorial<TData = Awaited<ReturnType<typeof getRandomMemorial>>, TError = ErrorType<ErrorEnvelope>>(
- params: undefined |  GetRandomMemorialParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRandomMemorial>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getRandomMemorial>>,
-          TError,
-          Awaited<ReturnType<typeof getRandomMemorial>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Fetch a random published memorial */
-export function useGetRandomMemorial<TData = Awaited<ReturnType<typeof getRandomMemorial>>, TError = ErrorType<ErrorEnvelope>>(
- params?: GetRandomMemorialParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRandomMemorial>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getRandomMemorial>>,
-          TError,
-          Awaited<ReturnType<typeof getRandomMemorial>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Fetch a random published memorial */
-export function useGetRandomMemorial<TData = Awaited<ReturnType<typeof getRandomMemorial>>, TError = ErrorType<ErrorEnvelope>>(
- params?: GetRandomMemorialParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRandomMemorial>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Fetch a random published memorial */
-export function useGetRandomMemorial<TData = Awaited<ReturnType<typeof getRandomMemorial>>, TError = ErrorType<ErrorEnvelope>>(
- params?: GetRandomMemorialParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRandomMemorial>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getGetRandomMemorialQueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
 export const getGetMemorialUrl = (id: number,) => {
 
 
@@ -1333,7 +1359,7 @@ export const useDeleteMemorial = <TError = ErrorType<ErrorEnvelope>,
       return useMutation(getDeleteMemorialMutationOptions(options), queryClient);
     }
 
-export const getSubmitMemorialForReviewUrl = (id: number,) => {
+export const getPublishMemorialUrl = (id: number,) => {
 
 
 
@@ -1342,11 +1368,12 @@ export const getSubmitMemorialForReviewUrl = (id: number,) => {
 }
 
 /**
- * @summary Submit a memorial draft for moderator review
+ * Demo submissions publish immediately. A production version would add human review before publication.
+ * @summary Publish a memorial draft for the demo
  */
-export const submitMemorialForReview = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<Memorial> => {
+export const publishMemorial = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<Memorial> => {
 
-  return customFetch<Memorial>(getSubmitMemorialForReviewUrl(id),
+  return customFetch<Memorial>(getPublishMemorialUrl(id),
   {
     ...options,
     method: 'POST'
@@ -1359,13 +1386,13 @@ export const submitMemorialForReview = async (id: number, options?: Parameters<t
 
 
 
-export const getSubmitMemorialForReviewMutationKey = () => ['submitMemorialForReview'] as const;
+export const getPublishMemorialMutationKey = () => ['publishMemorial'] as const;
 
-export const getSubmitMemorialForReviewMutationOptions = <TError = ErrorType<ErrorEnvelope>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitMemorialForReview>>, TError,SubmitMemorialForReviewMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof submitMemorialForReview>>, TError,SubmitMemorialForReviewMutationVariables, TContext> => {
+export const getPublishMemorialMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishMemorial>>, TError,PublishMemorialMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof publishMemorial>>, TError,PublishMemorialMutationVariables, TContext> => {
 
-const mutationKey = getSubmitMemorialForReviewMutationKey();
+const mutationKey = getPublishMemorialMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1375,10 +1402,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitMemorialForReview>>, SubmitMemorialForReviewMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof publishMemorial>>, PublishMemorialMutationVariables> = (props) => {
           const {id} = props ?? {};
 
-          return  submitMemorialForReview(id,requestOptions)
+          return  publishMemorial(id,requestOptions)
         }
 
 
@@ -1388,22 +1415,408 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type SubmitMemorialForReviewMutationResult = NonNullable<Awaited<ReturnType<typeof submitMemorialForReview>>>
+    export type PublishMemorialMutationResult = NonNullable<Awaited<ReturnType<typeof publishMemorial>>>
 
-    export type SubmitMemorialForReviewMutationError = ErrorType<ErrorEnvelope>
-    export type SubmitMemorialForReviewMutationVariables = {id: number}
+    export type PublishMemorialMutationError = ErrorType<ErrorEnvelope>
+    export type PublishMemorialMutationVariables = {id: number}
 
-    /** @summary Submit a memorial draft for moderator review */
-export const useSubmitMemorialForReview = <TError = ErrorType<ErrorEnvelope>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitMemorialForReview>>, TError,SubmitMemorialForReviewMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+    /**
+ * Demo submissions publish immediately. A production version would add human review before publication.
+ * @summary Publish a memorial draft for the demo
+ */
+export const usePublishMemorial = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishMemorial>>, TError,PublishMemorialMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof submitMemorialForReview>>,
+        Awaited<ReturnType<typeof publishMemorial>>,
         TError,
-        SubmitMemorialForReviewMutationVariables,
+        PublishMemorialMutationVariables,
         TContext
       > => {
-      return useMutation(getSubmitMemorialForReviewMutationOptions(options), queryClient);
+      return useMutation(getPublishMemorialMutationOptions(options), queryClient);
     }
+
+export const getSwitchMemorialModeUrl = (id: number,) => {
+
+
+
+
+  return `/api/memorials/${id}/switch-mode`
+}
+
+/**
+ * This one-way demo transition keeps the same memorial URL and requires the owner session.
+ * @summary Switch an owned Funeral page to Memorial mode
+ */
+export const switchMemorialMode = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<Memorial> => {
+
+  return customFetch<Memorial>(getSwitchMemorialModeUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getSwitchMemorialModeMutationKey = () => ['switchMemorialMode'] as const;
+
+export const getSwitchMemorialModeMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof switchMemorialMode>>, TError,SwitchMemorialModeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof switchMemorialMode>>, TError,SwitchMemorialModeMutationVariables, TContext> => {
+
+const mutationKey = getSwitchMemorialModeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof switchMemorialMode>>, SwitchMemorialModeMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  switchMemorialMode(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SwitchMemorialModeMutationResult = NonNullable<Awaited<ReturnType<typeof switchMemorialMode>>>
+
+    export type SwitchMemorialModeMutationError = ErrorType<ErrorEnvelope>
+    export type SwitchMemorialModeMutationVariables = {id: number}
+
+    /**
+ * This one-way demo transition keeps the same memorial URL and requires the owner session.
+ * @summary Switch an owned Funeral page to Memorial mode
+ */
+export const useSwitchMemorialMode = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof switchMemorialMode>>, TError,SwitchMemorialModeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof switchMemorialMode>>,
+        TError,
+        SwitchMemorialModeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSwitchMemorialModeMutationOptions(options), queryClient);
+    }
+
+export const getTrackEventUrl = () => {
+
+
+
+
+  return `/api/events`
+}
+
+/**
+ * @summary Log a client-side traction event (allow-listed names only)
+ */
+export const trackEvent = async (trackEventInput: TrackEventInput, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getTrackEventUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(trackEventInput)
+  }
+);}
+
+
+
+
+
+export const getTrackEventMutationKey = () => ['trackEvent'] as const;
+
+export const getTrackEventMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof trackEvent>>, TError,TrackEventMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof trackEvent>>, TError,TrackEventMutationVariables, TContext> => {
+
+const mutationKey = getTrackEventMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof trackEvent>>, TrackEventMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  trackEvent(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TrackEventMutationResult = NonNullable<Awaited<ReturnType<typeof trackEvent>>>
+    export type TrackEventMutationBody = BodyType<TrackEventInput>
+    export type TrackEventMutationError = ErrorType<ErrorEnvelope>
+    export type TrackEventMutationVariables = {data: BodyType<TrackEventInput>}
+
+    /** @summary Log a client-side traction event (allow-listed names only) */
+export const useTrackEvent = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof trackEvent>>, TError,TrackEventMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof trackEvent>>,
+        TError,
+        TrackEventMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTrackEventMutationOptions(options), queryClient);
+    }
+
+export const getSearchLaunchGoodCampaignsUrl = (params: SearchLaunchGoodCampaignsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/launchgood/campaigns?${stringifiedParams}` : `/api/launchgood/campaigns`
+}
+
+/**
+ * Searches LaunchGood from the server and returns only active campaigns as external donation links.
+ * @summary Search active public LaunchGood campaigns
+ */
+export const searchLaunchGoodCampaigns = async (params: SearchLaunchGoodCampaignsParams, options?: Parameters<typeof customFetch>[1]): Promise<LaunchGoodCampaignSearchResult> => {
+
+  return customFetch<LaunchGoodCampaignSearchResult>(getSearchLaunchGoodCampaignsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSearchLaunchGoodCampaignsQueryKey = (params?: SearchLaunchGoodCampaignsParams,) => {
+    return [
+    `/api/launchgood/campaigns`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSearchLaunchGoodCampaignsQueryOptions = <TData = Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>, TError = ErrorType<ErrorEnvelope>>(params: SearchLaunchGoodCampaignsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSearchLaunchGoodCampaignsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>> = ({ signal }) => searchLaunchGoodCampaigns(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SearchLaunchGoodCampaignsQueryResult = NonNullable<Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>>
+export type SearchLaunchGoodCampaignsQueryError = ErrorType<ErrorEnvelope>
+
+
+/**
+ * Searches LaunchGood from the server and returns only active campaigns as external donation links.
+ * @summary Search active public LaunchGood campaigns
+ */
+export function useSearchLaunchGoodCampaigns<TData = Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>, TError = ErrorType<ErrorEnvelope>>(
+ params: SearchLaunchGoodCampaignsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>,
+          TError,
+          Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Searches LaunchGood from the server and returns only active campaigns as external donation links.
+ * @summary Search active public LaunchGood campaigns
+ */
+export function useSearchLaunchGoodCampaigns<TData = Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>, TError = ErrorType<ErrorEnvelope>>(
+ params: SearchLaunchGoodCampaignsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>,
+          TError,
+          Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Searches LaunchGood from the server and returns only active campaigns as external donation links.
+ * @summary Search active public LaunchGood campaigns
+ */
+export function useSearchLaunchGoodCampaigns<TData = Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>, TError = ErrorType<ErrorEnvelope>>(
+ params: SearchLaunchGoodCampaignsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Searches LaunchGood from the server and returns only active campaigns as external donation links.
+ * @summary Search active public LaunchGood campaigns
+ */
+export function useSearchLaunchGoodCampaigns<TData = Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>, TError = ErrorType<ErrorEnvelope>>(
+ params: SearchLaunchGoodCampaignsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof searchLaunchGoodCampaigns>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSearchLaunchGoodCampaignsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetLaunchGoodCampaignDetailsUrl = (id: string,) => {
+
+
+
+
+  return `/api/launchgood/campaigns/${id}`
+}
+
+/**
+ * Fetches the public plain-text campaign story server-side when a creator opens the details panel. The story may be unavailable; the client should keep the campaign link visible.
+ * @summary Get a public LaunchGood campaign story preview
+ */
+export const getLaunchGoodCampaignDetails = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<LaunchGoodCampaignDetails> => {
+
+  return customFetch<LaunchGoodCampaignDetails>(getGetLaunchGoodCampaignDetailsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetLaunchGoodCampaignDetailsQueryKey = (id: string,) => {
+    return [
+    `/api/launchgood/campaigns/${id}`
+    ] as const;
+    }
+
+
+export const getGetLaunchGoodCampaignDetailsQueryOptions = <TData = Awaited<ReturnType<typeof getLaunchGoodCampaignDetails>>, TError = ErrorType<ErrorEnvelope>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLaunchGoodCampaignDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetLaunchGoodCampaignDetailsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getLaunchGoodCampaignDetails>>> = ({ signal }) => getLaunchGoodCampaignDetails(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getLaunchGoodCampaignDetails>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetLaunchGoodCampaignDetailsQueryResult = NonNullable<Awaited<ReturnType<typeof getLaunchGoodCampaignDetails>>>
+export type GetLaunchGoodCampaignDetailsQueryError = ErrorType<ErrorEnvelope>
+
+
+/**
+ * Fetches the public plain-text campaign story server-side when a creator opens the details panel. The story may be unavailable; the client should keep the campaign link visible.
+ * @summary Get a public LaunchGood campaign story preview
+ */
+export function useGetLaunchGoodCampaignDetails<TData = Awaited<ReturnType<typeof getLaunchGoodCampaignDetails>>, TError = ErrorType<ErrorEnvelope>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLaunchGoodCampaignDetails>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLaunchGoodCampaignDetails>>,
+          TError,
+          Awaited<ReturnType<typeof getLaunchGoodCampaignDetails>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Fetches the public plain-text campaign story server-side when a creator opens the details panel. The story may be unavailable; the client should keep the campaign link visible.
+ * @summary Get a public LaunchGood campaign story preview
+ */
+export function useGetLaunchGoodCampaignDetails<TData = Awaited<ReturnType<typeof getLaunchGoodCampaignDetails>>, TError = ErrorType<ErrorEnvelope>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLaunchGoodCampaignDetails>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLaunchGoodCampaignDetails>>,
+          TError,
+          Awaited<ReturnType<typeof getLaunchGoodCampaignDetails>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Fetches the public plain-text campaign story server-side when a creator opens the details panel. The story may be unavailable; the client should keep the campaign link visible.
+ * @summary Get a public LaunchGood campaign story preview
+ */
+export function useGetLaunchGoodCampaignDetails<TData = Awaited<ReturnType<typeof getLaunchGoodCampaignDetails>>, TError = ErrorType<ErrorEnvelope>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLaunchGoodCampaignDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Fetches the public plain-text campaign story server-side when a creator opens the details panel. The story may be unavailable; the client should keep the campaign link visible.
+ * @summary Get a public LaunchGood campaign story preview
+ */
+export function useGetLaunchGoodCampaignDetails<TData = Awaited<ReturnType<typeof getLaunchGoodCampaignDetails>>, TError = ErrorType<ErrorEnvelope>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLaunchGoodCampaignDetails>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetLaunchGoodCampaignDetailsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getMakeDuaUrl = (id: number,) => {
 
@@ -1789,27 +2202,21 @@ export function useGetCreatorSummary<TData = Awaited<ReturnType<typeof getCreato
 
 
 
-export const getListModerationQueueUrl = (params?: ListModerationQueueParams,) => {
-  const normalizedParams = new URLSearchParams();
+export const getListNotificationsUrl = () => {
 
-  Object.entries(params || {}).forEach(([key, value]) => {
 
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
 
-  const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/moderation/memorials?${stringifiedParams}` : `/api/moderation/memorials`
+  return `/api/notifications`
 }
 
 /**
- * @summary List memorials for moderator review
+ * Signed-out callers get an empty feed. Polled by the family's phone.
+ * @summary Dua notifications for the signed-in owner's pages (newest first)
  */
-export const listModerationQueue = async (params?: ListModerationQueueParams, options?: Parameters<typeof customFetch>[1]): Promise<Memorial[]> => {
+export const listNotifications = async ( options?: Parameters<typeof customFetch>[1]): Promise<NotificationFeed> => {
 
-  return customFetch<Memorial[]>(getListModerationQueueUrl(params),
+  return customFetch<NotificationFeed>(getListNotificationsUrl(),
   {
     ...options,
     method: 'GET'
@@ -1822,69 +2229,81 @@ export const listModerationQueue = async (params?: ListModerationQueueParams, op
 
 
 
-export const getListModerationQueueQueryKey = (params?: ListModerationQueueParams,) => {
+export const getListNotificationsQueryKey = () => {
     return [
-    `/api/moderation/memorials`, ...(params ? [params] : [])
+    `/api/notifications`
     ] as const;
     }
 
 
-export const getListModerationQueueQueryOptions = <TData = Awaited<ReturnType<typeof listModerationQueue>>, TError = ErrorType<ErrorEnvelope>>(params?: ListModerationQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listModerationQueue>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getListNotificationsQueryOptions = <TData = Awaited<ReturnType<typeof listNotifications>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListModerationQueueQueryKey(params);
+  const queryKey =  queryOptions?.queryKey ?? getListNotificationsQueryKey();
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listModerationQueue>>> = ({ signal }) => listModerationQueue(params, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listNotifications>>> = ({ signal }) => listNotifications({ signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listModerationQueue>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
 }
 
-export type ListModerationQueueQueryResult = NonNullable<Awaited<ReturnType<typeof listModerationQueue>>>
-export type ListModerationQueueQueryError = ErrorType<ErrorEnvelope>
+export type ListNotificationsQueryResult = NonNullable<Awaited<ReturnType<typeof listNotifications>>>
+export type ListNotificationsQueryError = ErrorType<unknown>
 
 
-/** @summary List memorials for moderator review */
-export function useListModerationQueue<TData = Awaited<ReturnType<typeof listModerationQueue>>, TError = ErrorType<ErrorEnvelope>>(
- params: undefined |  ListModerationQueueParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listModerationQueue>>, TError, TData>> & Pick<
+/**
+ * Signed-out callers get an empty feed. Polled by the family's phone.
+ * @summary Dua notifications for the signed-in owner's pages (newest first)
+ */
+export function useListNotifications<TData = Awaited<ReturnType<typeof listNotifications>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listModerationQueue>>,
+          Awaited<ReturnType<typeof listNotifications>>,
           TError,
-          Awaited<ReturnType<typeof listModerationQueue>>
+          Awaited<ReturnType<typeof listNotifications>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary List memorials for moderator review */
-export function useListModerationQueue<TData = Awaited<ReturnType<typeof listModerationQueue>>, TError = ErrorType<ErrorEnvelope>>(
- params?: ListModerationQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listModerationQueue>>, TError, TData>> & Pick<
+/**
+ * Signed-out callers get an empty feed. Polled by the family's phone.
+ * @summary Dua notifications for the signed-in owner's pages (newest first)
+ */
+export function useListNotifications<TData = Awaited<ReturnType<typeof listNotifications>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listModerationQueue>>,
+          Awaited<ReturnType<typeof listNotifications>>,
           TError,
-          Awaited<ReturnType<typeof listModerationQueue>>
+          Awaited<ReturnType<typeof listNotifications>>
         > , 'initialData'
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary List memorials for moderator review */
-export function useListModerationQueue<TData = Awaited<ReturnType<typeof listModerationQueue>>, TError = ErrorType<ErrorEnvelope>>(
- params?: ListModerationQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listModerationQueue>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+/**
+ * Signed-out callers get an empty feed. Polled by the family's phone.
+ * @summary Dua notifications for the signed-in owner's pages (newest first)
+ */
+export function useListNotifications<TData = Awaited<ReturnType<typeof listNotifications>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary List memorials for moderator review */
-export function useListModerationQueue<TData = Awaited<ReturnType<typeof listModerationQueue>>, TError = ErrorType<ErrorEnvelope>>(
- params?: ListModerationQueueParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listModerationQueue>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+/**
+ * Signed-out callers get an empty feed. Polled by the family's phone.
+ * @summary Dua notifications for the signed-in owner's pages (newest first)
+ */
+export function useListNotifications<TData = Awaited<ReturnType<typeof listNotifications>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listNotifications>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getListModerationQueueQueryOptions(params,options)
+  const queryOptions = getListNotificationsQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -1897,26 +2316,25 @@ export function useListModerationQueue<TData = Awaited<ReturnType<typeof listMod
 
 
 
-export const getReviewMemorialUrl = (id: number,) => {
+export const getMarkNotificationsReadUrl = () => {
 
 
 
 
-  return `/api/moderation/memorials/${id}/review`
+  return `/api/notifications/read`
 }
 
 /**
- * @summary Approve a pending memorial or request changes with a note
+ * @summary Mark the owner's notifications as read (all, or the given ids)
  */
-export const reviewMemorial = async (id: number,
-    moderationDecisionInput: ModerationDecisionInput, options?: Parameters<typeof customFetch>[1]): Promise<Memorial> => {
+export const markNotificationsRead = async (markNotificationsReadInput?: MarkNotificationsReadInput, options?: Parameters<typeof customFetch>[1]): Promise<NotificationReadResult> => {
 
-  return customFetch<Memorial>(getReviewMemorialUrl(id),
+  return customFetch<NotificationReadResult>(getMarkNotificationsReadUrl(),
   {
     ...options,
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(moderationDecisionInput)
+    body: JSON.stringify(markNotificationsReadInput)
   }
 );}
 
@@ -1924,13 +2342,13 @@ export const reviewMemorial = async (id: number,
 
 
 
-export const getReviewMemorialMutationKey = () => ['reviewMemorial'] as const;
+export const getMarkNotificationsReadMutationKey = () => ['markNotificationsRead'] as const;
 
-export const getReviewMemorialMutationOptions = <TError = ErrorType<ErrorEnvelope>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewMemorial>>, TError,ReviewMemorialMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof reviewMemorial>>, TError,ReviewMemorialMutationVariables, TContext> => {
+export const getMarkNotificationsReadMutationOptions = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markNotificationsRead>>, TError,MarkNotificationsReadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof markNotificationsRead>>, TError,MarkNotificationsReadMutationVariables, TContext> => {
 
-const mutationKey = getReviewMemorialMutationKey();
+const mutationKey = getMarkNotificationsReadMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -1940,10 +2358,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewMemorial>>, ReviewMemorialMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markNotificationsRead>>, MarkNotificationsReadMutationVariables> = (props) => {
+          const {data} = props ?? {};
 
-          return  reviewMemorial(id,data,requestOptions)
+          return  markNotificationsRead(data,requestOptions)
         }
 
 
@@ -1953,21 +2371,21 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type ReviewMemorialMutationResult = NonNullable<Awaited<ReturnType<typeof reviewMemorial>>>
-    export type ReviewMemorialMutationBody = BodyType<ModerationDecisionInput>
-    export type ReviewMemorialMutationError = ErrorType<ErrorEnvelope>
-    export type ReviewMemorialMutationVariables = {id: number;data: BodyType<ModerationDecisionInput>}
+    export type MarkNotificationsReadMutationResult = NonNullable<Awaited<ReturnType<typeof markNotificationsRead>>>
+    export type MarkNotificationsReadMutationBody = BodyType<MarkNotificationsReadInput> | undefined
+    export type MarkNotificationsReadMutationError = ErrorType<ErrorEnvelope>
+    export type MarkNotificationsReadMutationVariables = {data?: BodyType<MarkNotificationsReadInput>}
 
-    /** @summary Approve a pending memorial or request changes with a note */
-export const useReviewMemorial = <TError = ErrorType<ErrorEnvelope>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewMemorial>>, TError,ReviewMemorialMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+    /** @summary Mark the owner's notifications as read (all, or the given ids) */
+export const useMarkNotificationsRead = <TError = ErrorType<ErrorEnvelope>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markNotificationsRead>>, TError,MarkNotificationsReadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof reviewMemorial>>,
+        Awaited<ReturnType<typeof markNotificationsRead>>,
         TError,
-        ReviewMemorialMutationVariables,
+        MarkNotificationsReadMutationVariables,
         TContext
       > => {
-      return useMutation(getReviewMemorialMutationOptions(options), queryClient);
+      return useMutation(getMarkNotificationsReadMutationOptions(options), queryClient);
     }
 
 export const getRequestUploadUrlUrl = () => {

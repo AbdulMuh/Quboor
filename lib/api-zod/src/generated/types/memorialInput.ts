@@ -19,6 +19,20 @@ export interface MemorialInput {
   birthDate?: string | null;
   /** @nullable */
   passingDate?: string | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$
+     */
+  janazahAt?: string | null;
+  /** @nullable */
+  janazahLocationName?: string | null;
+  /** @nullable */
+  janazahMapUrl?: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  extraJanazahNotes?: string | null;
   /** @nullable */
   relationship?: string | null;
   /** @nullable */

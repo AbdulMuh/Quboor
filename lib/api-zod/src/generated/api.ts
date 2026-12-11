@@ -23,28 +23,7 @@ export const HealthCheckResponse = zod.object({
 export const GetCreatorSessionResponse = zod.object({
   "authenticated": zod.boolean(),
   "name": zod.string().nullable(),
-  "email": zod.string().nullable()
-})
-
-
-/**
- * @summary Sign in as a creator with name and email
- */
-export const signInCreatorBodyNameMin = 1;
-
-export const signInCreatorBodyEmailMin = 3;
-
-
-
-export const SignInCreatorBody = zod.object({
-  "name": zod.string().min(signInCreatorBodyNameMin),
-  "email": zod.string().min(signInCreatorBodyEmailMin)
-})
-
-export const SignInCreatorResponse = zod.object({
-  "authenticated": zod.boolean(),
-  "name": zod.string().nullable(),
-  "email": zod.string().nullable()
+  "phoneLast4": zod.string().nullable()
 })
 
 
@@ -54,52 +33,77 @@ export const SignInCreatorResponse = zod.object({
 export const SignOutCreatorResponse = zod.object({
   "authenticated": zod.boolean(),
   "name": zod.string().nullable(),
-  "email": zod.string().nullable()
+  "phoneLast4": zod.string().nullable()
 })
 
 
 /**
- * @summary Get current reviewer session
+ * @summary Request the fixed demo verification code
  */
-export const GetReviewerSessionResponse = zod.object({
-  "authenticated": zod.boolean(),
-  "name": zod.string().nullable(),
-  "email": zod.string().nullable()
+export const requestCreatorCodeBodyPhoneMin = 8;
+export const requestCreatorCodeBodyPhoneMax = 20;
+
+
+
+export const RequestCreatorCodeBody = zod.object({
+  "phone": zod.string().min(requestCreatorCodeBodyPhoneMin).max(requestCreatorCodeBodyPhoneMax)
+})
+
+export const RequestCreatorCodeResponse = zod.object({
+  "message": zod.string(),
+  "demoCode": zod.enum(['123456'])
 })
 
 
 /**
- * @summary Sign in as a reviewer with name, email, and access code
+ * @summary Verify a creator phone number with the fixed demo code
  */
-export const signInReviewerBodyNameMin = 1;
+export const verifyCreatorCodeBodyPhoneMin = 8;
+export const verifyCreatorCodeBodyPhoneMax = 20;
 
-export const signInReviewerBodyEmailMin = 3;
-
-export const signInReviewerBodyAccessCodeMin = 1;
-
+export const verifyCreatorCodeBodyCodeRegExp = new RegExp('^\\d{6}$');
 
 
-export const SignInReviewerBody = zod.object({
-  "name": zod.string().min(signInReviewerBodyNameMin),
-  "email": zod.string().min(signInReviewerBodyEmailMin),
-  "accessCode": zod.string().min(signInReviewerBodyAccessCodeMin)
+export const VerifyCreatorCodeBody = zod.object({
+  "phone": zod.string().min(verifyCreatorCodeBodyPhoneMin).max(verifyCreatorCodeBodyPhoneMax),
+  "code": zod.string().regex(verifyCreatorCodeBodyCodeRegExp)
 })
 
-export const SignInReviewerResponse = zod.object({
+export const VerifyCreatorCodeResponse = zod.object({
   "authenticated": zod.boolean(),
   "name": zod.string().nullable(),
-  "email": zod.string().nullable()
+  "phoneLast4": zod.string().nullable()
 })
 
 
 /**
- * @summary Sign out of reviewer session
+ * @summary Get a crawler-readable share page and redirect to a public memorial
  */
-export const SignOutReviewerResponse = zod.object({
-  "authenticated": zod.boolean(),
-  "name": zod.string().nullable(),
-  "email": zod.string().nullable()
+export const GetMemorialSharePageParams = zod.object({
+  "id": zod.coerce.number().int()
 })
+
+export const GetMemorialSharePageResponse = zod.unknown()
+
+
+/**
+ * @summary Generate a downloadable QR share card for a public memorial
+ */
+export const GetMemorialShareCardParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const GetMemorialShareCardResponse = zod.unknown()
+
+
+/**
+ * @summary PNG share card with QR code (used for link previews and downloads)
+ */
+export const GetMemorialShareCardPngParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const GetMemorialShareCardPngResponse = zod.unknown()
 
 
 /**
@@ -108,6 +112,9 @@ export const SignOutReviewerResponse = zod.object({
 export const ListPublishedMemorialsQueryParams = zod.object({
   "search": zod.coerce.string().optional().describe('Optional search query to filter memorials by name or tribute')
 })
+
+export const listPublishedMemorialsResponseJanazahAtRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$');
+export const listPublishedMemorialsResponseExtraJanazahNotesMax = 500;
 
 export const listPublishedMemorialsResponseCausesItemNameMin = 1;
 
@@ -122,10 +129,15 @@ export const ListPublishedMemorialsResponseItem = zod.object({
   "slug": zod.string(),
   "fullName": zod.string(),
   "pronoun": zod.enum(['male', 'female']),
+  "mode": zod.enum(['funeral', 'memorial']),
   "birthYear": zod.int().nullable(),
   "passingYear": zod.int().nullable(),
   "birthDate": zod.string().nullable(),
   "passingDate": zod.string().nullable(),
+  "janazahAt": zod.string().regex(listPublishedMemorialsResponseJanazahAtRegExp).nullable(),
+  "janazahLocationName": zod.string().nullable(),
+  "janazahMapUrl": zod.url().nullable(),
+  "extraJanazahNotes": zod.string().max(listPublishedMemorialsResponseExtraJanazahNotesMax).nullable(),
   "relationship": zod.string().nullable(),
   "tribute": zod.string().nullable(),
   "photoUrl": zod.string().nullable(),
@@ -139,7 +151,6 @@ export const ListPublishedMemorialsResponseItem = zod.object({
   "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
   "reviewNote": zod.string().nullable(),
   "creatorName": zod.string(),
-  "creatorEmail": zod.string(),
   "duaCount": zod.int(),
   "duasThisWeek": zod.int(),
   "createdAt": zod.coerce.date(),
@@ -152,6 +163,9 @@ export const ListPublishedMemorialsResponse = zod.array(ListPublishedMemorialsRe
 /**
  * @summary Create a new memorial draft
  */
+export const createMemorialDraftBodyJanazahAtRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$');
+export const createMemorialDraftBodyExtraJanazahNotesMax = 500;
+
 export const createMemorialDraftBodyCausesItemNameMin = 1;
 
 export const createMemorialDraftBodyCausesItemUrlMin = 1;
@@ -167,6 +181,10 @@ export const CreateMemorialDraftBody = zod.object({
   "passingYear": zod.int().nullish(),
   "birthDate": zod.string().nullish(),
   "passingDate": zod.string().nullish(),
+  "janazahAt": zod.string().regex(createMemorialDraftBodyJanazahAtRegExp).nullish(),
+  "janazahLocationName": zod.string().nullish(),
+  "janazahMapUrl": zod.url().nullish(),
+  "extraJanazahNotes": zod.string().max(createMemorialDraftBodyExtraJanazahNotesMax).nullish(),
   "relationship": zod.string().nullish(),
   "tribute": zod.string().nullish(),
   "photoUrl": zod.string().nullish(),
@@ -178,6 +196,9 @@ export const CreateMemorialDraftBody = zod.object({
   "url": zod.string().min(createMemorialDraftBodyCausesItemUrlMin)
 })).max(createMemorialDraftBodyCausesMax).optional()
 })
+
+export const createMemorialDraftResponseJanazahAtRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$');
+export const createMemorialDraftResponseExtraJanazahNotesMax = 500;
 
 export const createMemorialDraftResponseCausesItemNameMin = 1;
 
@@ -192,10 +213,15 @@ export const CreateMemorialDraftResponse = zod.object({
   "slug": zod.string(),
   "fullName": zod.string(),
   "pronoun": zod.enum(['male', 'female']),
+  "mode": zod.enum(['funeral', 'memorial']),
   "birthYear": zod.int().nullable(),
   "passingYear": zod.int().nullable(),
   "birthDate": zod.string().nullable(),
   "passingDate": zod.string().nullable(),
+  "janazahAt": zod.string().regex(createMemorialDraftResponseJanazahAtRegExp).nullable(),
+  "janazahLocationName": zod.string().nullable(),
+  "janazahMapUrl": zod.url().nullable(),
+  "extraJanazahNotes": zod.string().max(createMemorialDraftResponseExtraJanazahNotesMax).nullable(),
   "relationship": zod.string().nullable(),
   "tribute": zod.string().nullable(),
   "photoUrl": zod.string().nullable(),
@@ -209,7 +235,6 @@ export const CreateMemorialDraftResponse = zod.object({
   "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
   "reviewNote": zod.string().nullable(),
   "creatorName": zod.string(),
-  "creatorEmail": zod.string(),
   "duaCount": zod.int(),
   "duasThisWeek": zod.int(),
   "createdAt": zod.coerce.date(),
@@ -230,57 +255,14 @@ export const GetCommunityStatsResponse = zod.object({
 
 
 /**
- * @summary Fetch a random published memorial
- */
-export const GetRandomMemorialQueryParams = zod.object({
-  "excludeId": zod.coerce.number().int().optional().describe('Optional memorial ID to exclude when browsing the next random memorial')
-})
-
-export const getRandomMemorialResponseCausesItemNameMin = 1;
-
-export const getRandomMemorialResponseCausesItemUrlMin = 1;
-
-export const getRandomMemorialResponseCausesMax = 3;
-
-
-
-export const GetRandomMemorialResponse = zod.object({
-  "id": zod.int(),
-  "slug": zod.string(),
-  "fullName": zod.string(),
-  "pronoun": zod.enum(['male', 'female']),
-  "birthYear": zod.int().nullable(),
-  "passingYear": zod.int().nullable(),
-  "birthDate": zod.string().nullable(),
-  "passingDate": zod.string().nullable(),
-  "relationship": zod.string().nullable(),
-  "tribute": zod.string().nullable(),
-  "photoUrl": zod.string().nullable(),
-  "photoCropX": zod.number(),
-  "photoCropY": zod.number(),
-  "photoZoom": zod.number(),
-  "causes": zod.array(zod.object({
-  "name": zod.string().min(getRandomMemorialResponseCausesItemNameMin),
-  "url": zod.string().min(getRandomMemorialResponseCausesItemUrlMin)
-})).max(getRandomMemorialResponseCausesMax),
-  "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
-  "reviewNote": zod.string().nullable(),
-  "creatorName": zod.string(),
-  "creatorEmail": zod.string(),
-  "duaCount": zod.int(),
-  "duasThisWeek": zod.int(),
-  "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date(),
-  "publishedAt": zod.coerce.date().nullable()
-})
-
-
-/**
  * @summary Get a single memorial by ID
  */
 export const GetMemorialParams = zod.object({
   "id": zod.coerce.number().int()
 })
+
+export const getMemorialResponseJanazahAtRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$');
+export const getMemorialResponseExtraJanazahNotesMax = 500;
 
 export const getMemorialResponseCausesItemNameMin = 1;
 
@@ -295,10 +277,15 @@ export const GetMemorialResponse = zod.object({
   "slug": zod.string(),
   "fullName": zod.string(),
   "pronoun": zod.enum(['male', 'female']),
+  "mode": zod.enum(['funeral', 'memorial']),
   "birthYear": zod.int().nullable(),
   "passingYear": zod.int().nullable(),
   "birthDate": zod.string().nullable(),
   "passingDate": zod.string().nullable(),
+  "janazahAt": zod.string().regex(getMemorialResponseJanazahAtRegExp).nullable(),
+  "janazahLocationName": zod.string().nullable(),
+  "janazahMapUrl": zod.url().nullable(),
+  "extraJanazahNotes": zod.string().max(getMemorialResponseExtraJanazahNotesMax).nullable(),
   "relationship": zod.string().nullable(),
   "tribute": zod.string().nullable(),
   "photoUrl": zod.string().nullable(),
@@ -312,7 +299,6 @@ export const GetMemorialResponse = zod.object({
   "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
   "reviewNote": zod.string().nullable(),
   "creatorName": zod.string(),
-  "creatorEmail": zod.string(),
   "duaCount": zod.int(),
   "duasThisWeek": zod.int(),
   "createdAt": zod.coerce.date(),
@@ -327,6 +313,9 @@ export const GetMemorialResponse = zod.object({
 export const UpdateMemorialParams = zod.object({
   "id": zod.coerce.number().int()
 })
+
+export const updateMemorialBodyJanazahAtRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$');
+export const updateMemorialBodyExtraJanazahNotesMax = 500;
 
 export const updateMemorialBodyCausesItemNameMin = 1;
 
@@ -343,6 +332,10 @@ export const UpdateMemorialBody = zod.object({
   "passingYear": zod.int().nullish(),
   "birthDate": zod.string().nullish(),
   "passingDate": zod.string().nullish(),
+  "janazahAt": zod.string().regex(updateMemorialBodyJanazahAtRegExp).nullish(),
+  "janazahLocationName": zod.string().nullish(),
+  "janazahMapUrl": zod.url().nullish(),
+  "extraJanazahNotes": zod.string().max(updateMemorialBodyExtraJanazahNotesMax).nullish(),
   "relationship": zod.string().nullish(),
   "tribute": zod.string().nullish(),
   "photoUrl": zod.string().nullish(),
@@ -354,6 +347,9 @@ export const UpdateMemorialBody = zod.object({
   "url": zod.string().min(updateMemorialBodyCausesItemUrlMin)
 })).max(updateMemorialBodyCausesMax).optional()
 })
+
+export const updateMemorialResponseJanazahAtRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$');
+export const updateMemorialResponseExtraJanazahNotesMax = 500;
 
 export const updateMemorialResponseCausesItemNameMin = 1;
 
@@ -368,10 +364,15 @@ export const UpdateMemorialResponse = zod.object({
   "slug": zod.string(),
   "fullName": zod.string(),
   "pronoun": zod.enum(['male', 'female']),
+  "mode": zod.enum(['funeral', 'memorial']),
   "birthYear": zod.int().nullable(),
   "passingYear": zod.int().nullable(),
   "birthDate": zod.string().nullable(),
   "passingDate": zod.string().nullable(),
+  "janazahAt": zod.string().regex(updateMemorialResponseJanazahAtRegExp).nullable(),
+  "janazahLocationName": zod.string().nullable(),
+  "janazahMapUrl": zod.url().nullable(),
+  "extraJanazahNotes": zod.string().max(updateMemorialResponseExtraJanazahNotesMax).nullable(),
   "relationship": zod.string().nullable(),
   "tribute": zod.string().nullable(),
   "photoUrl": zod.string().nullable(),
@@ -385,7 +386,6 @@ export const UpdateMemorialResponse = zod.object({
   "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
   "reviewNote": zod.string().nullable(),
   "creatorName": zod.string(),
-  "creatorEmail": zod.string(),
   "duaCount": zod.int(),
   "duasThisWeek": zod.int(),
   "createdAt": zod.coerce.date(),
@@ -405,29 +405,38 @@ export const DeleteMemorialResponse = zod.void()
 
 
 /**
- * @summary Submit a memorial draft for moderator review
+ * Demo submissions publish immediately. A production version would add human review before publication.
+ * @summary Publish a memorial draft for the demo
  */
-export const SubmitMemorialForReviewParams = zod.object({
+export const PublishMemorialParams = zod.object({
   "id": zod.coerce.number().int()
 })
 
-export const submitMemorialForReviewResponseCausesItemNameMin = 1;
+export const publishMemorialResponseJanazahAtRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$');
+export const publishMemorialResponseExtraJanazahNotesMax = 500;
 
-export const submitMemorialForReviewResponseCausesItemUrlMin = 1;
+export const publishMemorialResponseCausesItemNameMin = 1;
 
-export const submitMemorialForReviewResponseCausesMax = 3;
+export const publishMemorialResponseCausesItemUrlMin = 1;
+
+export const publishMemorialResponseCausesMax = 3;
 
 
 
-export const SubmitMemorialForReviewResponse = zod.object({
+export const PublishMemorialResponse = zod.object({
   "id": zod.int(),
   "slug": zod.string(),
   "fullName": zod.string(),
   "pronoun": zod.enum(['male', 'female']),
+  "mode": zod.enum(['funeral', 'memorial']),
   "birthYear": zod.int().nullable(),
   "passingYear": zod.int().nullable(),
   "birthDate": zod.string().nullable(),
   "passingDate": zod.string().nullable(),
+  "janazahAt": zod.string().regex(publishMemorialResponseJanazahAtRegExp).nullable(),
+  "janazahLocationName": zod.string().nullable(),
+  "janazahMapUrl": zod.url().nullable(),
+  "extraJanazahNotes": zod.string().max(publishMemorialResponseExtraJanazahNotesMax).nullable(),
   "relationship": zod.string().nullable(),
   "tribute": zod.string().nullable(),
   "photoUrl": zod.string().nullable(),
@@ -435,18 +444,139 @@ export const SubmitMemorialForReviewResponse = zod.object({
   "photoCropY": zod.number(),
   "photoZoom": zod.number(),
   "causes": zod.array(zod.object({
-  "name": zod.string().min(submitMemorialForReviewResponseCausesItemNameMin),
-  "url": zod.string().min(submitMemorialForReviewResponseCausesItemUrlMin)
-})).max(submitMemorialForReviewResponseCausesMax),
+  "name": zod.string().min(publishMemorialResponseCausesItemNameMin),
+  "url": zod.string().min(publishMemorialResponseCausesItemUrlMin)
+})).max(publishMemorialResponseCausesMax),
   "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
   "reviewNote": zod.string().nullable(),
   "creatorName": zod.string(),
-  "creatorEmail": zod.string(),
   "duaCount": zod.int(),
   "duasThisWeek": zod.int(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "publishedAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * This one-way demo transition keeps the same memorial URL and requires the owner session.
+ * @summary Switch an owned Funeral page to Memorial mode
+ */
+export const SwitchMemorialModeParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const switchMemorialModeResponseJanazahAtRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$');
+export const switchMemorialModeResponseExtraJanazahNotesMax = 500;
+
+export const switchMemorialModeResponseCausesItemNameMin = 1;
+
+export const switchMemorialModeResponseCausesItemUrlMin = 1;
+
+export const switchMemorialModeResponseCausesMax = 3;
+
+
+
+export const SwitchMemorialModeResponse = zod.object({
+  "id": zod.int(),
+  "slug": zod.string(),
+  "fullName": zod.string(),
+  "pronoun": zod.enum(['male', 'female']),
+  "mode": zod.enum(['funeral', 'memorial']),
+  "birthYear": zod.int().nullable(),
+  "passingYear": zod.int().nullable(),
+  "birthDate": zod.string().nullable(),
+  "passingDate": zod.string().nullable(),
+  "janazahAt": zod.string().regex(switchMemorialModeResponseJanazahAtRegExp).nullable(),
+  "janazahLocationName": zod.string().nullable(),
+  "janazahMapUrl": zod.url().nullable(),
+  "extraJanazahNotes": zod.string().max(switchMemorialModeResponseExtraJanazahNotesMax).nullable(),
+  "relationship": zod.string().nullable(),
+  "tribute": zod.string().nullable(),
+  "photoUrl": zod.string().nullable(),
+  "photoCropX": zod.number(),
+  "photoCropY": zod.number(),
+  "photoZoom": zod.number(),
+  "causes": zod.array(zod.object({
+  "name": zod.string().min(switchMemorialModeResponseCausesItemNameMin),
+  "url": zod.string().min(switchMemorialModeResponseCausesItemUrlMin)
+})).max(switchMemorialModeResponseCausesMax),
+  "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
+  "reviewNote": zod.string().nullable(),
+  "creatorName": zod.string(),
+  "duaCount": zod.int(),
+  "duasThisWeek": zod.int(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "publishedAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary Log a client-side traction event (allow-listed names only)
+ */
+export const TrackEventBody = zod.object({
+  "name": zod.enum(['page_started', 'share_tapped', 'page_viewed', 'dua_started', 'nearby_opened', 'cause_clicked', 'expenses_clicked', 'notification_read']),
+  "memorialId": zod.int().nullish(),
+  "deviceId": zod.string().nullish(),
+  "source": zod.string().nullish()
+})
+
+export const TrackEventResponse = zod.void()
+
+
+/**
+ * Searches LaunchGood from the server and returns only active campaigns as external donation links.
+ * @summary Search active public LaunchGood campaigns
+ */
+export const searchLaunchGoodCampaignsQueryQMin = 2;
+export const searchLaunchGoodCampaignsQueryQMax = 120;
+
+
+
+export const SearchLaunchGoodCampaignsQueryParams = zod.object({
+  "q": zod.coerce.string().min(searchLaunchGoodCampaignsQueryQMin).max(searchLaunchGoodCampaignsQueryQMax)
+})
+
+export const searchLaunchGoodCampaignsResponseCampaignsItemTaglineMax = 255;
+
+export const searchLaunchGoodCampaignsResponseCampaignsMax = 12;
+
+
+
+export const SearchLaunchGoodCampaignsResponse = zod.object({
+  "campaigns": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "url": zod.url(),
+  "imageUrl": zod.url().nullable(),
+  "country": zod.string().nullable(),
+  "tagline": zod.string().max(searchLaunchGoodCampaignsResponseCampaignsItemTaglineMax).nullable()
+})).max(searchLaunchGoodCampaignsResponseCampaignsMax)
+})
+
+
+/**
+ * Fetches the public plain-text campaign story server-side when a creator opens the details panel. The story may be unavailable; the client should keep the campaign link visible.
+ * @summary Get a public LaunchGood campaign story preview
+ */
+export const getLaunchGoodCampaignDetailsPathIdRegExp = new RegExp('^[0-9]+$');
+
+
+export const GetLaunchGoodCampaignDetailsParams = zod.object({
+  "id": zod.coerce.string().regex(getLaunchGoodCampaignDetailsPathIdRegExp)
+})
+
+export const getLaunchGoodCampaignDetailsResponseTaglineMax = 255;
+
+export const getLaunchGoodCampaignDetailsResponseDescriptionMax = 2000;
+
+
+
+export const GetLaunchGoodCampaignDetailsResponse = zod.object({
+  "tagline": zod.string().max(getLaunchGoodCampaignDetailsResponseTaglineMax).nullable(),
+  "description": zod.string().max(getLaunchGoodCampaignDetailsResponseDescriptionMax).nullable(),
+  "descriptionTruncated": zod.boolean()
 })
 
 
@@ -462,7 +592,8 @@ export const makeDuaBodyDeviceIdMin = 1;
 
 
 export const MakeDuaBody = zod.object({
-  "deviceId": zod.string().min(makeDuaBodyDeviceIdMin)
+  "deviceId": zod.string().min(makeDuaBodyDeviceIdMin),
+  "source": zod.enum(['page', 'nearby']).optional().describe('Where the dua was made. Defaults to page.')
 })
 
 export const MakeDuaResponse = zod.object({
@@ -490,6 +621,9 @@ export const GetDuaStatusResponse = zod.object({
 /**
  * @summary List all memorials created by the signed-in creator
  */
+export const listCreatorMemorialsResponseJanazahAtRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$');
+export const listCreatorMemorialsResponseExtraJanazahNotesMax = 500;
+
 export const listCreatorMemorialsResponseCausesItemNameMin = 1;
 
 export const listCreatorMemorialsResponseCausesItemUrlMin = 1;
@@ -503,10 +637,15 @@ export const ListCreatorMemorialsResponseItem = zod.object({
   "slug": zod.string(),
   "fullName": zod.string(),
   "pronoun": zod.enum(['male', 'female']),
+  "mode": zod.enum(['funeral', 'memorial']),
   "birthYear": zod.int().nullable(),
   "passingYear": zod.int().nullable(),
   "birthDate": zod.string().nullable(),
   "passingDate": zod.string().nullable(),
+  "janazahAt": zod.string().regex(listCreatorMemorialsResponseJanazahAtRegExp).nullable(),
+  "janazahLocationName": zod.string().nullable(),
+  "janazahMapUrl": zod.url().nullable(),
+  "extraJanazahNotes": zod.string().max(listCreatorMemorialsResponseExtraJanazahNotesMax).nullable(),
   "relationship": zod.string().nullable(),
   "tribute": zod.string().nullable(),
   "photoUrl": zod.string().nullable(),
@@ -520,7 +659,6 @@ export const ListCreatorMemorialsResponseItem = zod.object({
   "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
   "reviewNote": zod.string().nullable(),
   "creatorName": zod.string(),
-  "creatorEmail": zod.string(),
   "duaCount": zod.int(),
   "duasThisWeek": zod.int(),
   "createdAt": zod.coerce.date(),
@@ -552,100 +690,34 @@ export const GetCreatorSummaryResponse = zod.object({
 
 
 /**
- * @summary List memorials for moderator review
+ * Signed-out callers get an empty feed. Polled by the family's phone.
+ * @summary Dua notifications for the signed-in owner's pages (newest first)
  */
-export const ListModerationQueueQueryParams = zod.object({
-  "status": zod.enum(['pending', 'changes_requested', 'published', 'all']).optional()
-})
-
-export const listModerationQueueResponseCausesItemNameMin = 1;
-
-export const listModerationQueueResponseCausesItemUrlMin = 1;
-
-export const listModerationQueueResponseCausesMax = 3;
-
-
-
-export const ListModerationQueueResponseItem = zod.object({
+export const ListNotificationsResponse = zod.object({
+  "unreadCount": zod.int(),
+  "items": zod.array(zod.object({
   "id": zod.int(),
-  "slug": zod.string(),
-  "fullName": zod.string(),
-  "pronoun": zod.enum(['male', 'female']),
-  "birthYear": zod.int().nullable(),
-  "passingYear": zod.int().nullable(),
-  "birthDate": zod.string().nullable(),
-  "passingDate": zod.string().nullable(),
-  "relationship": zod.string().nullable(),
-  "tribute": zod.string().nullable(),
-  "photoUrl": zod.string().nullable(),
-  "photoCropX": zod.number(),
-  "photoCropY": zod.number(),
-  "photoZoom": zod.number(),
-  "causes": zod.array(zod.object({
-  "name": zod.string().min(listModerationQueueResponseCausesItemNameMin),
-  "url": zod.string().min(listModerationQueueResponseCausesItemUrlMin)
-})).max(listModerationQueueResponseCausesMax),
-  "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
-  "reviewNote": zod.string().nullable(),
-  "creatorName": zod.string(),
-  "creatorEmail": zod.string(),
-  "duaCount": zod.int(),
-  "duasThisWeek": zod.int(),
-  "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date(),
-  "publishedAt": zod.coerce.date().nullable()
+  "memorialId": zod.int(),
+  "memorialName": zod.string(),
+  "memorialPronoun": zod.enum(['male', 'female']),
+  "type": zod.enum(['dua_live', 'dua_summary']).describe('dua_live is one dua; dua_summary counts a page\'s duas for one day.'),
+  "count": zod.int(),
+  "source": zod.string().nullable().describe('Where the latest dua was made (page | nearby).'),
+  "at": zod.coerce.date().describe('Time of the latest dua this notification covers.'),
+  "read": zod.boolean()
+}))
 })
-export const ListModerationQueueResponse = zod.array(ListModerationQueueResponseItem)
 
 
 /**
- * @summary Approve a pending memorial or request changes with a note
+ * @summary Mark the owner's notifications as read (all, or the given ids)
  */
-export const ReviewMemorialParams = zod.object({
-  "id": zod.coerce.number().int()
+export const MarkNotificationsReadBody = zod.object({
+  "ids": zod.array(zod.int()).optional()
 })
 
-export const ReviewMemorialBody = zod.object({
-  "decision": zod.enum(['approve', 'request_changes']),
-  "reviewNote": zod.string().nullish()
-})
-
-export const reviewMemorialResponseCausesItemNameMin = 1;
-
-export const reviewMemorialResponseCausesItemUrlMin = 1;
-
-export const reviewMemorialResponseCausesMax = 3;
-
-
-
-export const ReviewMemorialResponse = zod.object({
-  "id": zod.int(),
-  "slug": zod.string(),
-  "fullName": zod.string(),
-  "pronoun": zod.enum(['male', 'female']),
-  "birthYear": zod.int().nullable(),
-  "passingYear": zod.int().nullable(),
-  "birthDate": zod.string().nullable(),
-  "passingDate": zod.string().nullable(),
-  "relationship": zod.string().nullable(),
-  "tribute": zod.string().nullable(),
-  "photoUrl": zod.string().nullable(),
-  "photoCropX": zod.number(),
-  "photoCropY": zod.number(),
-  "photoZoom": zod.number(),
-  "causes": zod.array(zod.object({
-  "name": zod.string().min(reviewMemorialResponseCausesItemNameMin),
-  "url": zod.string().min(reviewMemorialResponseCausesItemUrlMin)
-})).max(reviewMemorialResponseCausesMax),
-  "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
-  "reviewNote": zod.string().nullable(),
-  "creatorName": zod.string(),
-  "creatorEmail": zod.string(),
-  "duaCount": zod.int(),
-  "duasThisWeek": zod.int(),
-  "createdAt": zod.coerce.date(),
-  "updatedAt": zod.coerce.date(),
-  "publishedAt": zod.coerce.date().nullable()
+export const MarkNotificationsReadResponse = zod.object({
+  "unreadCount": zod.int()
 })
 
 

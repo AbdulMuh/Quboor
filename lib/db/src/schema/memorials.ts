@@ -4,11 +4,13 @@ import {
   text,
   integer,
   real,
+  boolean,
   timestamp,
   jsonb,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
+import { cemeteriesTable } from "./cemeteries";
 import { z } from "zod/v4";
 
 export interface MemorialCauseRecord {
@@ -21,10 +23,15 @@ export const memorialsTable = pgTable("memorials", {
   slug: text("slug").notNull().unique(),
   fullName: text("full_name").notNull().default(""),
   pronoun: text("pronoun").notNull().default("male"),
+  mode: text("mode").notNull().default("memorial"),
   birthYear: integer("birth_year"),
   passingYear: integer("passing_year"),
   birthDate: text("birth_date"),
   passingDate: text("passing_date"),
+  janazahAt: text("janazah_at"),
+  janazahLocationName: text("janazah_location_name"),
+  janazahMapUrl: text("janazah_map_url"),
+  extraJanazahNotes: text("extra_janazah_notes"),
   relationship: text("relationship"),
   tribute: text("tribute"),
   photoUrl: text("photo_url"),
@@ -37,6 +44,16 @@ export const memorialsTable = pgTable("memorials", {
   creatorName: text("creator_name").notNull(),
   creatorEmail: text("creator_email").notNull(),
   duaCount: integer("dua_count").notNull().default(0),
+
+  // Nearby (graveside). Opt-in, off by default. Burial place is public only when opted in.
+  nearbyOptIn: boolean("nearby_opt_in").notNull().default(false),
+  cemeteryId: integer("cemetery_id").references(() => cemeteriesTable.id, {
+    onDelete: "set null",
+  }),
+  burialSection: text("burial_section"),
+  burialRow: text("burial_row"),
+  burialPlot: text("burial_plot"),
+
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   publishedAt: timestamp("published_at", { withTimezone: true }),
@@ -51,6 +68,8 @@ export const duaLogsTable = pgTable(
       .references(() => memorialsTable.id, { onDelete: "cascade" }),
     deviceId: text("device_id").notNull(),
     duaDate: text("dua_date").notNull(),
+    // "page" (made on the memorial page) or "nearby" (made at the cemetery)
+    source: text("source").notNull().default("page"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

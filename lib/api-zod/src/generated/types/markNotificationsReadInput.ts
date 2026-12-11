@@ -6,7 +6,6 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type GetRandomMemorialParams = {
-  /** Optional memorial ID to exclude when browsing the next random memorial */
-  excludeId?: number;
-};
+export interface MarkNotificationsReadInput {
+  ids?: number[];
+}

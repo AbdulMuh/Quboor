@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { X } from "lucide-react";
+import { ExternalLink, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useMakeDua,
@@ -11,6 +11,25 @@ import {
   type MakeDuaResult,
 } from "@workspace/api-client-react";
 import { DUA, fmt, getDeviceId, him, his } from "@/lib/quboor";
+import { track } from "@/lib/track";
+
+function isLaunchGood(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return host === "launchgood.com" || host.endsWith(".launchgood.com");
+  } catch {
+    return false;
+  }
+}
+
+function isHttpUrl(url: string): boolean {
+  try {
+    const { protocol } = new URL(url);
+    return protocol === "http:" || protocol === "https:";
+  } catch {
+    return false;
+  }
+}
 
 interface Props {
   open: boolean;
@@ -25,12 +44,16 @@ export function DuaOverlay({ open, onClose, memorial }: Props) {
   const [err, setErr] = useState<string | null>(null);
   const dua = DUA[memorial.pronoun === "female" ? "female" : "male"];
   const first = memorial.fullName.split(" ")[0];
+  const causes = (memorial.causes ?? []).filter((c) => c.name?.trim() && isHttpUrl(c.url)).slice(0, 3);
 
   useEffect(() => {
     if (open) {
       setResult(null);
       setErr(null);
+      track("dua_started", { memorialId: memorial.id, source: "page" });
     }
+    // Log once per opening, not when the memorial object refreshes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   useEffect(() => {
@@ -132,6 +155,43 @@ export function DuaOverlay({ open, onClose, memorial }: Props) {
                     <p className="mx-auto mt-5 max-w-md text-white/85">
                       You have already added to {his(memorial.pronoun)} count today, so this one isn't tallied — but it is no less heard. Return tomorrow to add to it again.
                     </p>
+                  )}
+                  {causes.length > 0 && (
+                    <motion.section
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 1.6, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+                      className="mt-12 w-full max-w-md border-t border-white/15 pt-8"
+                      aria-labelledby="give-in-their-name"
+                      data-testid="section-give-after-ameen"
+                    >
+                      <h3 id="give-in-their-name" className="font-display text-2xl text-white/90">
+                        You can also give in {his(memorial.pronoun)} name
+                      </h3>
+                      <p className="mt-2 text-sm text-white/60">If you wish, here are causes {first} cared about.</p>
+                      <ul className="mt-5 space-y-2.5 text-left">
+                        {causes.map((c, i) => (
+                          <li key={`${c.url}-${i}`}>
+                            <a
+                              href={c.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() =>
+                                track("cause_clicked", { memorialId: memorial.id, source: "after_ameen" })
+                              }
+                              data-testid={`link-give-cause-${i}`}
+                              className="flex items-center justify-between gap-4 rounded-2xl border border-white/15 px-5 py-3.5 transition-colors hover:bg-white/10"
+                            >
+                              <span className="min-w-0">
+                                <span className="block truncate text-[15px] text-white/90">{c.name}</span>
+                                {isLaunchGood(c.url) && <span className="mt-0.5 block text-xs text-accent">on LaunchGood</span>}
+                              </span>
+                              <ExternalLink className="h-4 w-4 shrink-0 text-white/50" aria-hidden="true" />
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </motion.section>
                   )}
                   <button onClick={onClose} data-testid="button-dua-done" className="mt-12 rounded-full border border-white/25 px-8 py-3 text-sm transition-colors hover:bg-white/10">
                     Return to {his(memorial.pronoun)} page

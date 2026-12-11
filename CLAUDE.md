@@ -1,0 +1,303 @@
+# CLAUDE.md — Quboor
+
+Read this fully before making changes. It is the shared source of truth for both engineers and every AI agent
+(Claude Code and the Replit Agent). `replit.md` and `replit-handoff.md` point here; if they disagree, this file wins.
+
+> **Wave 2 rewrite (Fri 11 Dec).** Two lines of work existed with no shared git history: the Replit line (`annas-v1`)
+> and a Claude Code line (`claude-wave1`). **`wave2` is built on `annas-v1`** (further along the demo path) with the
+> demo-critical backend from `claude-wave1` ported in (Nearby schema, notifications/events tables, event logging, rate
+> limits, seed reset). Not ported on purpose: users/managers/invites tables, moderation queue, anonymous server drafts.
+> `claude-wave1` stays on GitHub as a reference; do not merge it.
+> **`wave2` is being merged into `main` (PR `wave2` → `main`).** After that, `main` is the base again: short branches off
+> `main`, small PRs. `annas-v1` and `claude-wave1` are reference only. (`main`'s old history is recorded as merged; its
+> code is fully superseded by `wave2`.)
+
+## What Quboor is
+
+One page per person who has passed away, shared as one link.
+
+- **Funeral mode (days 0–3):** janazah time, location + map link, notes.
+- **Memorial mode (after):** photo, causes to give to in their name (LaunchGood campaigns), "Make dua for them", public dua counter.
+- **Nearby (graveside):** at a cemetery, see who is buried close by and be nudged to make dua for someone; the family is notified.
+- **Share card:** an auto-generated image with a QR code, replacing the manual screenshot people share on WhatsApp today.
+
+Pitch in one line: *Quboor turns a janazah announcement into a lasting memorial: one link for the funeral, the causes, and the prayers that follow.*
+
+Context: hackathon, deadline **Sunday**. Two engineers. Optimise for a flawless **4-minute demo**, not completeness.
+
+## The tight-window rules
+
+1. **The demo path is the product.** Anything not on the 4-minute path (below) is optional until the path runs end to end on the deployed app.
+2. **Required setup fields are only:** name, janazah date and time, location. Everything else is optional.
+3. **Sign-in comes last.** The draft lives in the browser (localStorage) until the creator taps Publish; then phone + 6-digit code. Demo code is fixed (`123456`) so it never depends on SMS.
+4. **Fake what you can.** No review gate (pages publish immediately), cemetery data is seeded, notifications are in-app, giving is a link-out.
+5. **Hard gates:** Fri night full path runs on two phones; **Sat night feature freeze**, path runs 3× in a row, backup video recorded; Sunday = bug fixes, rehearsal, slides, submit with a buffer.
+6. If something is not done by its gate, cut it (cut order below). Do not extend the gate.
+
+## Tone and product principles
+
+- Calm, respectful, quiet. This is about the dead and their families. No gamification, points, streaks or guilt.
+- "Pray for them. Give in their name." Offer, never push.
+- No sign-in to visit, browse or make dua. Sign-in is for creators only.
+- Photo is optional; a page must look complete without one.
+- Mobile-first (graveside use). Test at ~390px width first.
+- Never handle money. Giving is a link-out to LaunchGood; Quboor stores campaign links only.
+- Be honest in UI copy and slides about what is seeded/demo data.
+- **Review/moderation is a talking point only** ("in production, every page is read by a person"). Do not build a functional review gate, and do not claim in the UI that a person reviewed the page.
+
+## LaunchGood integration (keep it, show it)
+
+Searching real, active LaunchGood campaigns while creating a page is a deliberate demo highlight: it uses one of the
+hackathon's available tools. Treat it as on the demo path.
+
+- Server-side only: `artifacts/api-server/src/lib/launchgood.ts` gets a `campaigns:read` client-credentials token (cached) and calls the LaunchGood REST API. Credentials and tokens never reach the browser.
+- `GET /api/launchgood/campaigns?q=` (search active campaigns), `GET /api/launchgood/campaigns/:id` (details).
+- UI: `components/launchgood-campaign-search.tsx`, with guided topic prompts, add-to-causes, and the picker closing after an add.
+- Known limit: REST returns `null` for campaign `tagline`/`description`, and the MCP `get_campaign_content` tool rejects our token (401). **Parked:** the row shows a link to the campaign on LaunchGood instead of a story. Do not scrape LaunchGood pages or expose tokens to work around it.
+- If credentials are missing, search fails gracefully and manual cause links still work.
+- Docs: <https://developers.launchgood.com/llms-full.txt>.
+
+## Stack (what the repo actually uses)
+
+- **Monorepo:** pnpm workspaces, Node 24, TypeScript 5.9. Developed and deployed on Replit.
+- **Web:** `artifacts/quboor`, Vite + React SPA, wouter routing, TanStack Query, Tailwind, shadcn/ui, framer-motion.
+- **API:** `artifacts/api-server`, Express 5, pino, esbuild bundle (ESM, `dist/*.mjs`). Mounted at `/api`.
+- **DB:** Postgres via Drizzle ORM. Schema in `lib/db/src/schema/`. Push with `pnpm --filter @workspace/db run push`.
+- **Contract:** `lib/api-spec/openapi.yaml` is the source of truth. Orval generates Zod validators (`lib/api-zod`) and the React Query client (`lib/api-client-react`): `pnpm --filter @workspace/api-spec run codegen`.
+- **Photos:** Replit object storage via signed upload URLs (`/api/storage/*`).
+- **Auth:** phone + fixed demo code. Session = signed cookie holding an HMAC digest of the phone (`phone:<hex>`); the raw number is never stored.
+- **Share card + previews:** `GET /api/share/:id` serves Open Graph tags and forwards humans to `/memorial/:id`. The card (name, photo, janazah details, QR) is built as SVG in `routes/share.ts`; `GET /api/share/:id/card.png` renders it server-side with `@resvg/resvg-js` (`lib/shareCardPng.ts`) and is what `og:image` and the share panel's download use. Fonts ship in `artifacts/api-server/assets/fonts` (EB Garamond, Nunito, Amiri; OFL) because the server has no system fonts. The photo is inlined (same-origin only, 3s timeout). PNGs are cached in memory per page + `updatedAt`.
+- `artifacts/mockup-sandbox` is Replit's component preview sandbox: not part of the product; ignore it. `scripts/` holds the post-merge hook.
+- Deploy from `main` only.
+
+### Commands
+
+| What | Command |
+|---|---|
+| Typecheck everything (do before merging) | `pnpm run typecheck` |
+| Run the API (uses `PORT`) | `pnpm --filter @workspace/api-server run dev` |
+| Build the web app | `PORT=5173 BASE_PATH=/ pnpm --filter @workspace/quboor run build` |
+| Push schema (dev DB only) | `pnpm --filter @workspace/db run push` |
+| **Reset to the demo state** (wipes all tables) | `pnpm run seed` |
+| Regenerate client + validators | `pnpm --filter @workspace/api-spec run codegen` |
+
+`push`, `start` and `seed` read the repo-root `.env` when present; a `DATABASE_URL` already in the shell always wins.
+The API also seeds automatically on startup **if the memorials table is empty**.
+
+### Environment variables
+
+| Var | Purpose | Demo value |
+|---|---|---|
+| `DATABASE_URL` | Postgres | (provisioned) |
+| `SESSION_SECRET` | **Required.** Signs cookies and the phone digest. The server throws without it; changing it orphans existing owners | long random string |
+| `LAUNCHGOOD_CLIENT_ID`, `LAUNCHGOOD_CLIENT_SECRET` | LaunchGood app with `campaigns:read` | (Replit Secrets) |
+| `PRIVATE_OBJECT_DIR`, `PUBLIC_OBJECT_SEARCH_PATHS` | Object storage for photos | (provisioned by Replit) |
+| `EVENT_HASH_SALT` | Salt for hashed device ids in `events` | any |
+| `ALLOW_SEED_RESET` | Needed for `pnpm run seed` when `NODE_ENV=production` | only when intended |
+| `LOG_LEVEL` | pino level | `info` |
+| `DEMO_FAMILY_PHONE` | Phone the demo "family phone" signs in with; the seed makes it the owner of Amina Al-Mansoor's page | `(555) 010-0001` (default) |
+
+The demo code `123456` is hard-coded in `routes/auth.ts`. Public URLs are derived from the request host (`x-forwarded-host`), so no base-URL variable is needed.
+
+### Running locally (macOS)
+
+1. **Postgres:** Homebrew Postgres running locally (`brew services start postgresql@18`, or your version).
+2. **`.env`** at the repo root: `DATABASE_URL`, `SESSION_SECRET`, `LAUNCHGOOD_CLIENT_ID`, `LAUNCHGOOD_CLIENT_SECRET`. Never commit it (it is git-ignored).
+3. **Schema + demo data** (after schema changes, or for a clean demo state): `pnpm --filter @workspace/db run push`, then `pnpm run seed`.
+4. **API** (terminal 1): `PORT=8080 pnpm --filter @workspace/api-server run dev`. Check: `curl localhost:8080/api/healthz` → `{"status":"ok"}`.
+5. **Web** (terminal 2): `PORT=5173 BASE_PATH=/ pnpm --filter @workspace/quboor run dev`, open <http://localhost:5173>.
+   Vite proxies `/api` to `localhost:$API_PORT` (default 8080), which **must match the API's `PORT`**. `ECONNREFUSED` in the Vite
+   log means they don't match (or the API isn't running). Opening the API port in a browser shows a 404: that's expected.
+6. **Phone testing:** `http://<your-Mac's-LAN-IP>:5173` (Vite listens on all interfaces). Sign in with any number + `123456`;
+   the demo family phone is `(555) 010-0001`.
+
+Caveats:
+- **Never delete `node_modules` or do a clean `pnpm install` on macOS.** The lockfile's overrides strip the darwin binaries for
+  rollup, lightningcss and tailwind oxide (Replit is Linux-only), so a fresh install can't build the web app. Typecheck still works.
+- Photo uploads need Replit object storage: they fail locally. Pages without photos are fine.
+- WhatsApp/link previews need a public URL: test them on the deployed app.
+
+## Naming: plan vs. repo
+
+| Plan / pitch | Repo |
+|---|---|
+| status `live` | status `published` |
+| `name` | `fullName` |
+| `gender` (dua wording) | `pronoun` (`male` / `female`) |
+| owner of a page | `memorials.creatorEmail` holds the owner's `phone:<digest>` (legacy column name; never returned) |
+| `Dua` | `dua_logs` table |
+| `Cause` | `causes` JSON column on the memorial (max 3) |
+| public lookup by slug | by numeric `:id` (slugs exist, unused for routing) |
+
+## Data model (changes need both engineers' agreement)
+
+Defined in `lib/db/src/schema/`.
+
+- **memorials:** id, slug, fullName, pronoun, mode (`funeral` | `memorial`, new drafts start `funeral`), birthYear/passingYear, birthDate/passingDate, **janazahAt (text, wall-clock `YYYY-MM-DDTHH:mm`, no timezone; never convert it)**, janazahLocationName, janazahMapUrl, extraJanazahNotes, relationship, tribute, photoUrl + photoCropX/Y + photoZoom, causes (JSON, max 3), status (`draft` | `published`; `pending`/`changes_requested` are legacy), reviewNote (legacy), creatorName, creatorEmail (= owner id), duaCount, createdAt/updatedAt/publishedAt. **Nearby:** nearbyOptIn (default false), cemeteryId, burialSection, burialRow, burialPlot.
+- **dua_logs:** id, memorialId, deviceId, duaDate, source (`page` | `nearby`), createdAt. Unique on (memorialId, deviceId, duaDate).
+- **cemeteries:** id, googlePlaceId?, name, address?, lat, lng, isDemoData.
+- **notifications:** id, memorialId, type (`dua_live` | `dua_summary`), count, source (`page` | `nearby`, latest dua), periodStart, periodEnd (summaries: time of the latest dua), readAt, createdAt. One summary row per page per UTC day (partial unique index). Written by `lib/notifications.ts` on every counted dua.
+- **events:** id, name, memorialId (not an FK), deviceHash (salted), source, createdAt.
+
+Not in the model (cut for the hackathon): users, memorial managers, manager invites. One owner per page.
+
+## API contract
+
+Legend: ✅ built · 🟡 partly · ⬜ not built.
+
+- Auth: ✅ `POST /api/auth/request-code`, ✅ `POST /api/auth/verify-code` (rate limited), ✅ `GET /api/session`, ✅ `DELETE /api/session`
+- Memorials: ✅ `POST /api/memorials` (signed-in; called at Publish), ✅ `PATCH /api/memorials/:id` (owner), ✅ `POST /api/memorials/:id/submit` (owner; publishes immediately; needs name, janazah time, location), ✅ `POST /api/memorials/:id/switch-mode` (owner; one way, funeral → memorial), ✅ `DELETE /api/memorials/:id` (owner)
+- Public: ✅ `GET /api/memorials?search=` (published memorial-mode pages only; funeral pages are link-only), ✅ `GET /api/memorials/stats`, ✅ `GET /api/memorials/:id` (unpublished → 404 unless owner)
+- Dua: ✅ `POST /api/memorials/:id/dua` (body: deviceId, source `page`|`nearby`; one per device/page/day; rate limited; published only), ✅ `GET /api/memorials/:id/dua-status/:deviceId`
+- Creator: ✅ `GET /api/creator/memorials`, ✅ `GET /api/creator/summary`
+- Sharing: ✅ `GET /api/share/:id` (OG tags + forward), ✅ `GET /api/share/:id/card.png` (link previews + download, ~50–200 KB), ✅ `GET /api/share/:id/card.svg` (in-app preview)
+- LaunchGood: ✅ `GET /api/launchgood/campaigns?q=`, ✅ `GET /api/launchgood/campaigns/:id`
+- Metrics: ✅ `POST /api/events` (client events, allow-listed); server routes log their own. ⬜ metrics page/queries
+- Nearby: ⬜ `GET /api/nearby?cemeteryId=&section=&plot=` (opt-in only; tiers: same cemetery → same section → adjacent plot)
+- Notifications: ✅ written on each counted dua, ✅ `GET /api/notifications` (owner's feed + unread count; signed-out → empty), ✅ `POST /api/notifications/read` (all or `ids`; logs `notification_read`)
+- Cemeteries: ⬜ `GET /api/cemeteries/search?q=` (Google Places, server-side). Optional: demo uses the seeded cemetery.
+
+## Business rules
+
+- **Dua counter:** one per device, per page, per day. `deviceId` is an anonymous localStorage id, never personal data; hashed (salted) before it reaches `events`.
+- **Dua flow:** tap button → read dua (Arabic, transliteration, meaning, worded for him/her) → "Ameen" → counter +1 → family notified → gentle "You can also give in their name" with the page's causes.
+- **Notifications:** in-app only (no push). **Live** row per dua for graveside duas (`source = nearby`) and for every dua in Funeral mode; otherwise one **daily summary** per page that counts up and turns unread again. The family's phone polls every 4 s (`NOTIFICATION_POLL_MS`): header bell with unread badge + a quiet toast on new activity (`components/notification-bell.tsx`), and a "Recent duas" list on My Memorials. Opening the bell marks all read.
+- **Nearby:** only memorials with `nearbyOptIn = true`. "I'm at the cemetery" is a toggle/picker in the demo (no GPS needed). Seeded graves are labelled demo data.
+- **Funeral → Memorial:** manual, owner only, one way, same link. Funeral details hide; causes show.
+- **Access control (server-enforced):** only the owner edits, publishes, switches, deletes or sees an unpublished page. Everyone else gets 404. Never rely on the UI hiding a button.
+- **Sharing (culturally central):** the **card image with its QR code** is what families forward on WhatsApp, not just a link. "Share card" (`components/share-panel.tsx`) attaches the PNG (`/api/share/:id/card.png`) through the Web Share API with the message and link as its caption; the PNG is fetched when the panel mounts because iOS only opens the share sheet directly from a tap. Where files can't be shared (desktop, or `http` during LAN testing), it saves the card and opens WhatsApp (`wa.me`) with the message. Funeral messages carry the janazah time and place. Keep the card the primary action.
+- **Links:** every external link (causes, map) must be `http(s)`; open in a new tab with `rel="noopener noreferrer"`.
+- **Privacy:** phone numbers are never stored or returned (digest only). Burial place is public only with Nearby opt-in. Funeral pages are left out of browse/search (reachable by link only).
+
+## Traction metrics
+
+North star: **unique devices making dua per memorial page per week.**
+
+Helper: `artifacts/api-server/src/lib/events.ts` (`logEvent`, fire-and-forget). Logged by the server today:
+`page_created`, `share_tapped` (on publish), `mode_switched`, `dua_completed` (with source).
+Client events go through `POST /api/events` via `track()` in `artifacts/quboor/src/lib/track.ts` (fire-and-forget).
+Wired: `page_started` (new create flow), `page_viewed` (public page), `cause_clicked` (memorial page cause links).
+Not yet wired: `dua_started`, `nearby_opened`, `notification_read`.
+
+Keep it simple: a few SQL queries or one `/admin/metrics` page. No third-party analytics.
+
+## Repo ownership (avoid conflicts)
+
+- **Engineer A (family side):** `pages/create.tsx`, `my-memorials.tsx`, `components/sign-in-panel.tsx`, `share-panel.tsx`, `mode-switch-control.tsx`, `launchgood-campaign-search.tsx`; API `routes/auth.ts`, `share.ts`, `launchgood.ts`, `lib/launchgood.ts`
+- **Engineer B (visitor side):** `pages/home.tsx`, `memorial.tsx`, `components/dua-overlay.tsx`, `memorial-view.tsx`, Nearby page (new); API `lib/events.ts`, nearby/metrics routes. (Notifications were built on the family side in Wave 2: `lib/notifications.ts`, `routes/notifications.ts`, `components/notification-bell.tsx`.)
+- **Shared (one person at a time, announce first):** `lib/db/src/schema/*`, `lib/api-spec/openapi.yaml` (+ regenerated `lib/api-zod`, `lib/api-client-react`), `artifacts/api-server/src/lib/seed.ts`, `routes/memorials.ts`, `artifacts/quboor/src/index.css`, `App.tsx`, this file
+
+Change the schema and the OpenAPI spec first, in one small PR, then build against them.
+
+## Working rules for agents
+
+- Short-lived branches off `main` (until the `wave2` → `main` PR merges: off `wave2`); small PRs; rebase at least twice a day.
+- Do not add dependencies without asking the human first.
+- Do not change the schema, API contract or design tokens unless the human says it has been agreed.
+- Contract workflow: edit `openapi.yaml` → codegen → implement the route → use the generated hook. Never `fetch` an API route by hand (the signed-URL photo upload in `create.tsx` and the share-card image fetch are fine).
+- Seed data: `artifacts/api-server/src/lib/seed.ts`, all fictional. Reset with `pnpm run seed`.
+- Handle empty, loading and error states. The demo must never show a blank screen.
+- Arabic / right-to-left text must render correctly (test long names too).
+- Never push schema to production unless explicitly asked. Never commit `.env`.
+- After any merge to `main`, check the demo path on the deployed URL.
+
+## Design tokens
+
+Deep green `#1F3A36` (primary), sand `#EDE6D9` / `#F6F3EC` (backgrounds), gold `#E8D3A2` with text `#6B5320`, card `#FDFCF7`,
+sage text `#5C7A6E`. Serif headings, rounded sans body. Pill primary buttons; rounded cards with thin sage borders.
+Tokens live as CSS variables in `artifacts/quboor/src/index.css`; don't hard-code colours in components.
+Status: ⬜ the app still uses the original navy/amber palette. Re-pointing the variables is a shared-file change.
+
+## The 4-minute demo path (anything not on this path is optional)
+
+| Time | Beat | Driver | Must work |
+|---|---|---|---|
+| 0:00–0:30 | Problem: WhatsApp janazah screenshot, fundraiser link sent separately | either | Slide |
+| 0:30–1:30 | Family starts a page with no sign-in (name, janazah time, place); **picks a cause by searching LaunchGood**; signs in with phone + `123456` at Publish; share card with QR goes to WhatsApp | A | Create, LaunchGood search, phone sign-in, share card + preview |
+| 1:30–2:00 | Second phone scans QR → funeral page; family switches to memorial; same link now shows memorial | A + B | Funeral page, mode switch |
+| 2:00–3:15 | At the cemetery: Nearby → pray for someone nearby → Ameen → counter up → notification lands on family phone | B | Nearby, dua loop, notification |
+| 3:15–3:45 | After Ameen: "Give in their name" → LaunchGood campaign opens | A | Giving prompt, link-out |
+| 3:45–4:00 | Trust (review is a production policy), roadmap, one-liner | either | Two slides |
+
+Demo rules: two real devices on the deployed URL; `pnpm run seed` before each run; recorded backup video; say once that
+cemetery data is seeded. The notification landing on the family phone is the emotional peak.
+
+**Family phone setup:** sign in as `(555) 010-0001` with `123456`. The seed makes that number the owner of the seeded
+**Amina Al-Mansoor** page (Nearby grave A-2-4), so a graveside dua for her shows up on that phone within ~5 s. The family
+phone creates the beat-1 page while signed in as the same number, so My Memorials shows both. Keep the app open with the
+screen on (no push notifications). **Run `pnpm run seed` with the same `SESSION_SECRET` as the deployed server** (the owner
+id is a digest keyed by it); on Replit, run it from the Shell where the secrets are set.
+
+## Waves
+
+- **Wave 2 (Fri):** share card + preview, phone auth, funeral/memorial switch, Nearby, notifications. *Gate: full path on two phones.*
+- **Wave 3 (Sat):** giving prompt, mobile polish, design tokens, metrics queries. *Gate (freeze): path runs 3× in a row, backup video recorded.*
+- **Wave 4 (Sun):** bug fixes only, rehearse 3×, slides, submit with a buffer.
+
+**Cut order if behind:** metrics page (keep logging) → design-token repaint → notification polish → Google Places search.
+**Never cut:** share card, funeral/memorial switch, dua loop, Nearby, phone sign-in at Publish, LaunchGood cause search.
+
+## Next up for Engineer B: Nearby (never cut)
+
+**Already there:**
+- Schema: `memorials.nearbyOptIn` (default false), `cemeteryId`, `burialSection`, `burialRow`, `burialPlot`; `cemeteries` table (`isDemoData`).
+- Seed: one cemetery, **"Garden of Peace Cemetery (demo)"**, with opted-in graves A-2-4 Amina Al-Mansoor, A-2-5 Dr. Yusuf Ibrahim,
+  A-3-1 Khadija Siddiqui, B-1-2 Tariq Haddad (section-row-plot).
+- `POST /api/memorials/:id/dua` accepts `source: "page" | "nearby"`; notifications and the family toast are wired to it.
+- `nearby_opened` is already an allowed client event (`track("nearby_opened", …)` from `artifacts/quboor/src/lib/track.ts`).
+
+**To build:**
+1. Contract first: add `GET /api/nearby?cemeteryId=&section=&plot=` to `openapi.yaml`, run codegen. Return only published pages with
+   `nearbyOptIn = true`, tiered: same cemetery → same section → adjacent plot. Never return burial place for pages that haven't opted in.
+2. A Nearby page (route in `App.tsx`, a shared file: announce it) with an "I'm at the cemetery" toggle/picker (no GPS needed), the
+   seeded cemetery clearly labelled as demo data, and "Pray for someone nearby". Log `nearby_opened`.
+3. Reuse `components/dua-overlay.tsx`, but **the dua must be posted with `source: "nearby"`**. Today the overlay sends no source
+   (the API defaults to `"page"`) and logs `dua_started` with source `"page"`; add a `source` prop. Without it the family toast reads
+   "On her page" instead of **"At her graveside"**.
+
+**Demo peak:** the family phone is signed in as `(555) 010-0001`, which owns Amina's page (seeded). Praying for Amina from Nearby
+makes the toast land on that phone within ~5 s.
+
+## Where we are (update at each gate)
+
+Fri 11 Dec, Wave 2, branch `wave2`. Typecheck + web build pass. API verified against a local Postgres: sign-in → create →
+publish → share page/card → dua (nearby) → one-per-day → switch mode → stranger gets 404 → events logged.
+
+| Item | Status |
+|---|---|
+| Create with janazah details up front, sign-in at Publish | ✅ |
+| LaunchGood campaign search for causes | ✅ (story text parked; link fallback) |
+| Publish immediately (no review gate) | ✅ |
+| Funeral page + one-way mode switch | ✅ |
+| Share page with OG tags; card with QR (SVG + server PNG); PNG download | ✅ |
+| **Share the card itself** (PNG with QR attached via the share sheet, message + link as caption; fallback saves the card and opens WhatsApp) + WhatsApp message, Copy link, Save card | ✅ built; not yet tried on a phone against the deployed URL |
+| WhatsApp link preview image | 🟡 PNG `og:image` built and checked locally (long names, Arabic, photo/no photo); confirm in WhatsApp on the deployed URL |
+| Dua loop (Arabic, Ameen, counter, one per device/day, source) | ✅ |
+| Nearby schema + seeded demo cemetery/graves | ✅ (ported) |
+| Nearby API + page | ⬜ |
+| Notifications (write on dua + owner feed + toast) | ✅ API verified (live/summary, read, other owners isolated); UI built, not yet seen on a phone |
+| "Give in their name" after Ameen | ✅ (causes fade in under "Ameen."; `cause_clicked` source `after_ameen`) |
+| Event logging (server) / client `track()` calls | ✅ / 🟡 (page_started, page_viewed, cause_clicked) |
+| Rate limits (sign-in, dua, events) | ✅ (in-memory) |
+| One-command seed reset | ✅ |
+| Full path on two phones (deployed) | ⬜ |
+| Design tokens match palette | ⬜ |
+
+### Known gaps and risks
+
+- Fixed demo code means anyone can sign in as any phone number. Demo only; never launch with it.
+- Rate limits and device ids are in-memory/client-side: fine for one instance and a demo.
+- Existing databases need `pnpm --filter @workspace/db run push` for the new columns/tables (additive). A DB that was ever pushed from `claude-wave1` also has `users`/`memorial_managers`/`manager_invites`; drizzle will offer to drop them. That's fine, they're unused.
+
+## Roadmap (after the hackathon)
+
+- **Subscribe to a memorial.** Let visitors follow a page: janazah updates while it's in Funeral mode (time or place changes),
+  then gentle reminders to make dua on meaningful days (the anniversary of passing, Ramadan, Jumu'ah, Eid) and family updates.
+  Principles: always optional (never required to visit or make dua), explicit consent and one-tap unsubscribe, the family
+  can turn it off for their page, calm wording with no guilt or streaks. Needs a real messaging channel (WhatsApp Business /
+  SMS / email / push) and storing a contact for subscribers, so it needs a privacy review first. Not for the MVP; one line on the roadmap slide.
+
+## Out of scope for the MVP
+
+In-app payments, real SMS, real plot-level burial data, partnerships, managers/roles, functional moderation,
+takedown tooling (a mailto link is enough), multiple share-card templates, push notifications, translations beyond English + Arabic dua text.

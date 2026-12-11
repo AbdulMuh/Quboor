@@ -1,15 +1,20 @@
-# [Project name]
+# Quboor
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+> **Source of truth: `CLAUDE.md`** (plan, demo path, data model, API status, priorities). Read it first; if this file disagrees, CLAUDE.md wins.
+
+Quboor helps Muslim families create and share memorial pages, including Janazah details and supported causes.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/api-server run dev` — run the API server using the workflow-provided `PORT`
 - `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
+- `PORT=23554 BASE_PATH=/ pnpm --filter @workspace/quboor run build` — build the web app for its current root preview path
+- `pnpm --filter @workspace/api-server run build` — build the API server
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- `pnpm run seed` — wipe and reseed the demo state (refuses in production without `ALLOW_SEED_RESET=true`)
+- Required secrets: `DATABASE_URL`, `SESSION_SECRET`
+- Optional LaunchGood API secrets: `LAUNCHGOOD_CLIENT_ID`, `LAUNCHGOOD_CLIENT_SECRET` for an app with the `campaigns:read` scope
 
 ## Stack
 
@@ -18,27 +23,41 @@ _Replace the heading above with the project's name, and this line with one sente
 - DB: PostgreSQL + Drizzle ORM
 - Validation: Zod (`zod/v4`), `drizzle-zod`
 - API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- Build: esbuild (ESM bundle, `dist/*.mjs`)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/quboor` — React/Vite creator and public memorial experience
+- `artifacts/api-server` — Express API, creator sessions, memorial routes, and LaunchGood proxy
+- `lib/db` — Drizzle schema and database access
+- `lib/api-spec/openapi.yaml` — API source of truth; regenerate client hooks and validation after edits
+- `artifacts/quboor/src/index.css` — shared app theme tokens
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- New memorial drafts start in Funeral mode; existing pages remain memorials, and owners can switch Funeral to Memorial one way.
+- Janazah date and time preserve the family's wall-clock input because the flow does not collect an event timezone.
+- LaunchGood search and public story requests run server-side with `campaigns:read`; Quboor stores links and never processes donations. Public story text may be unavailable, so keep the direct campaign link visible.
+- Creator phone sign-in uses a signed session and keyed digest; raw phone numbers do not enter memorial records.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- Creators collect Janazah details up front, create shareable memorial pages, and add up to three supported causes.
+- Cause selection is optional: creators can use suggested topics, search directly, or add causes later from My Memorials.
+- Public pages support visitor duas, QR sharing, and external LaunchGood campaign links.
+- Review and moderation are demo talking points, not functional publishing gates.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Keep sign-in at the end of the creator flow and make it easy.
+- Do not use a randomized landing-page experience.
+- Help creators who are unsure what to search with a few guided cause prompts.
+- Mention the review process for the demo, but do not build it as a functional gate.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Keep LaunchGood credentials and OAuth tokens on the API server; manual cause links remain available if search is unavailable.
+- Push database schema changes only to the development database unless explicitly asked otherwise.
 
 ## Pointers
 

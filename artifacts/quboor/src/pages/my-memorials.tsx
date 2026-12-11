@@ -8,6 +8,8 @@ import {
   useListCreatorMemorials,
   getListCreatorMemorialsQueryKey,
   useGetCreatorSummary,
+  useListNotifications,
+  getListNotificationsQueryKey,
   getGetCreatorSummaryQueryKey,
   useDeleteMemorial,
   getGetCreatorSessionQueryKey,
@@ -23,6 +25,8 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { fmt, lifespan, shareUrl } from "@/lib/quboor";
 import { cn } from "@/lib/utils";
+import { NotificationList } from "@/components/notification-bell";
+import { NOTIFICATION_POLL_MS } from "@/lib/notifications";
 
 const STATUS: Record<Memorial["status"], { label: string; cls: string }> = {
   draft: { label: "Draft", cls: "bg-muted text-muted-foreground" },
@@ -44,7 +48,7 @@ export default function MyMemorials() {
         <div className="dusk arch hidden min-h-[420px] items-end p-10 text-[hsl(38_45%_92%)] md:flex">
           <p className="font-display text-3xl italic leading-snug">“When a person dies, their deeds end — except three…”</p>
         </div>
-        <SignInPanel title="Return to your memorials" subtitle="Sign in with the name and email you used, to see your pages and who has made dua this week." />
+        <SignInPanel title="Return to your memorials" subtitle="Verify your phone with the demo code to see your pages and their dua activity." />
       </div>
     );
   }
@@ -56,6 +60,9 @@ function Dashboard({ name }: { name: string }) {
   const { toast } = useToast();
   const list = useListCreatorMemorials({ query: { queryKey: getListCreatorMemorialsQueryKey() } });
   const summary = useGetCreatorSummary({ query: { queryKey: getGetCreatorSummaryQueryKey() } });
+  const notifications = useListNotifications({
+    query: { queryKey: getListNotificationsQueryKey(), refetchInterval: NOTIFICATION_POLL_MS },
+  });
   const signOut = useSignOutCreator();
   const del = useDeleteMemorial();
 
@@ -111,6 +118,17 @@ function Dashboard({ name }: { name: string }) {
           </div>
         ))}
       </div>
+
+      <section className="mt-12" data-testid="section-recent-duas">
+        <p className="star-rule w-52 text-[11px] uppercase tracking-[0.3em]">Recent duas</p>
+        <div className="mt-5">
+          {notifications.isLoading ? (
+            <Skeleton className="h-16 w-full rounded-2xl bg-muted" />
+          ) : (
+            <NotificationList items={(notifications.data?.items ?? []).slice(0, 6)} />
+          )}
+        </div>
+      </section>
 
       {s && s.recentActivity.length > 0 && (
         <section className="mt-12">
@@ -184,6 +202,7 @@ function Dashboard({ name }: { name: string }) {
                     )}
                     {m.status === "published" && (
                       <>
+                        <Link href={`/create/${m.id}?step=4`} className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm hover:bg-muted" data-testid={`link-edit-causes-${m.id}`}><PenLine className="h-3.5 w-3.5" /> Edit causes</Link>
                         <Link href={`/memorial/${m.id}`} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm text-primary-foreground" data-testid={`link-view-${m.id}`}><ExternalLink className="h-3.5 w-3.5" /> View live page</Link>
                         <button onClick={() => copy(m.id)} className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm hover:bg-muted" data-testid={`button-copy-${m.id}`}><Copy className="h-3.5 w-3.5" /> Copy share link</button>
                       </>

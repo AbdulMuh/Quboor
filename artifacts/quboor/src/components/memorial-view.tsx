@@ -1,30 +1,36 @@
 import type { Memorial } from "@workspace/api-client-react";
-import { ArrowUpRight, Shuffle } from "lucide-react";
+import { ArrowUpRight, CalendarDays, MapPin } from "lucide-react";
 import { motion } from "framer-motion";
 import { Portrait } from "@/components/portrait";
 import { cn } from "@/lib/utils";
-import { fmt, him, his, lifespan } from "@/lib/quboor";
+import { fmt, formatJanazah, him, his, lifespan } from "@/lib/quboor";
+import { track } from "@/lib/track";
 
 type ViewData = Pick<
   Memorial,
-  | "fullName" | "pronoun" | "birthYear" | "passingYear" | "birthDate" | "passingDate"
-  | "tribute" | "photoUrl" | "photoCropX" | "photoCropY" | "photoZoom" | "causes" | "duaCount" | "relationship"
+   | "fullName" | "pronoun" | "mode" | "birthYear" | "passingYear" | "birthDate" | "passingDate"
+   | "janazahAt" | "janazahLocationName" | "janazahMapUrl" | "extraJanazahNotes"
+   | "tribute" | "photoUrl" | "photoCropX" | "photoCropY" | "photoZoom" | "causes" | "duaCount" | "relationship"
 >;
 
 interface Props {
   m: ViewData;
+  /** Set on the live page only; used for anonymous click metrics. */
+  memorialId?: number;
   compact?: boolean;
   onDua?: () => void;
-  onAnother?: () => void;
-  anotherPending?: boolean;
   prayedToday?: boolean;
   preview?: boolean;
 }
 
-export function MemorialView({ m, compact, onDua, onAnother, anotherPending, prayedToday, preview }: Props) {
+export function MemorialView({ m, memorialId, compact, onDua, prayedToday, preview }: Props) {
   const name = m.fullName || "Their name";
   const span = lifespan(m);
   const causes = m.causes.filter((c) => c.name);
+  const janazahAt = formatJanazah(m.janazahAt);
+  const hasJanazahDetails = m.mode === "funeral"
+    && !!(janazahAt || m.janazahLocationName || m.janazahMapUrl || m.extraJanazahNotes);
+  const causesVisible = m.mode === "memorial" && causes.length > 0;
   return (
     <div className={cn("relative mx-auto flex w-full flex-col items-center text-center", compact ? "px-5 pb-8 pt-8" : "max-w-xl px-5 pb-16 pt-10 md:pt-16")}>
       <motion.div
@@ -48,6 +54,9 @@ export function MemorialView({ m, compact, onDua, onAnother, anotherPending, pra
         <h1 data-testid="text-memorial-name" className={cn("mt-7 font-display font-medium leading-[1.05] text-primary", compact ? "text-3xl" : "text-4xl md:text-6xl")}>
           {name}
         </h1>
+        <p className="mt-3 text-[11px] uppercase tracking-[0.3em] text-accent" data-testid="text-page-mode">
+          {m.mode === "funeral" ? "Funeral details" : "Memorial"}
+        </p>
         {span && <p data-testid="text-memorial-years" className="mt-3 text-sm tracking-[0.3em] text-muted-foreground">{span}</p>}
         {m.tribute && (
           <p data-testid="text-memorial-tribute" className={cn("mx-auto mt-5 max-w-md font-display italic text-foreground/80", compact ? "text-lg" : "text-xl md:text-2xl")}>
@@ -55,6 +64,32 @@ export function MemorialView({ m, compact, onDua, onAnother, anotherPending, pra
           </p>
         )}
       </motion.div>
+
+      {hasJanazahDetails && (
+        <section className="mt-8 w-full rounded-2xl border border-accent/30 bg-card/80 p-5 text-left shadow-sm" aria-labelledby="janazah-heading" data-testid="section-janazah">
+          <h2 id="janazah-heading" className="font-display text-2xl text-primary">Janazah details</h2>
+          <div className="mt-4 space-y-3 text-sm">
+            {janazahAt && (
+              <p className="flex items-start gap-3" data-testid="text-janazah-time">
+                <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                <span>{janazahAt}</span>
+              </p>
+            )}
+            {m.janazahLocationName && (
+              <p className="flex items-start gap-3" data-testid="text-janazah-location">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                <span>{m.janazahLocationName}</span>
+              </p>
+            )}
+            {m.janazahMapUrl && (
+              <a href={preview ? undefined : m.janazahMapUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 pl-7 text-primary underline underline-offset-4" data-testid="link-janazah-map">
+                Open map <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
+            )}
+            {m.extraJanazahNotes && <p className="pl-7 text-muted-foreground" data-testid="text-janazah-notes">{m.extraJanazahNotes}</p>}
+          </div>
+        </section>
+      )}
 
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5, duration: 0.8 }} className="mt-9 w-full">
         <button
@@ -73,7 +108,7 @@ export function MemorialView({ m, compact, onDua, onAnother, anotherPending, pra
         </p>
       </motion.div>
 
-      {causes.length > 0 && (
+      {causesVisible && (
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7, duration: 0.8 }} className="mt-12 w-full text-left">
           <p className="star-rule text-[11px] uppercase tracking-[0.3em]">Causes {him(m.pronoun) === "her" ? "she" : "he"} held dear</p>
           <ul className="mt-4 divide-y divide-border/70 rounded-2xl border border-border/70 bg-card/60">
@@ -83,6 +118,9 @@ export function MemorialView({ m, compact, onDua, onAnother, anotherPending, pra
                   href={preview ? undefined : c.url}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() => {
+                    if (!preview && memorialId) track("cause_clicked", { memorialId, source: "memorial_page" });
+                  }}
                   data-testid={`link-cause-${i}`}
                   className="group flex items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-secondary/40"
                 >
@@ -98,17 +136,6 @@ export function MemorialView({ m, compact, onDua, onAnother, anotherPending, pra
         </motion.div>
       )}
 
-      {onAnother && (
-        <button
-          type="button"
-          onClick={onAnother}
-          disabled={anotherPending}
-          data-testid="button-show-another"
-          className="mt-10 inline-flex items-center gap-2 text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-primary hover:underline disabled:opacity-50"
-        >
-          <Shuffle className="h-4 w-4" /> {anotherPending ? "Finding someone…" : "Show me another"}
-        </button>
-      )}
     </div>
   );
 }

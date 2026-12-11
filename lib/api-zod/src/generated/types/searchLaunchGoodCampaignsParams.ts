@@ -6,9 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export interface CreatorSignInInput {
-  /** @minLength 1 */
-  name: string;
-  /** @minLength 3 */
-  email: string;
-}
+export type SearchLaunchGoodCampaignsParams = {
+  /**
+   * @minLength 2
+   * @maxLength 120
+   */
+  q: string;
+};

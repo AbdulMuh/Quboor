@@ -11,15 +11,17 @@ tags:
   - name: health
     description: Health operations
   - name: session
-    description: Lightweight creator session operations
+    description: Creator verification and session operations
+  - name: sharing
+    description: Public memorial share pages and QR cards
   - name: memorials
     description: Public memorial browsing, discovery, and dua actions
   - name: creator
     description: Creator draft management, auto-save, and dashboard summary
-  - name: moderation
-    description: Moderator review and publishing workflow
   - name: Storage
     description: Object storage upload and serving endpoints
+  - name: events
+    description: Anonymous traction metrics
 paths:
   /healthz:
     get:
@@ -47,29 +49,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CreatorSession"
-    post:
-      operationId: signInCreator
-      tags: [session]
-      summary: Sign in as a creator with name and email
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreatorSignInInput"
-      responses:
-        "200":
-          description: Signed in creator session
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/CreatorSession"
-        "400":
-          description: Invalid sign-in input
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
     delete:
       operationId: signOutCreator
       tags: [session]
@@ -82,58 +61,131 @@ paths:
               schema:
                 $ref: "#/components/schemas/CreatorSession"
 
-  /reviewer/session:
-    get:
-      operationId: getReviewerSession
-      tags: [session]
-      summary: Get current reviewer session
-      responses:
-        "200":
-          description: Current reviewer session state
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ReviewerSession"
+  /auth/request-code:
     post:
-      operationId: signInReviewer
+      operationId: requestCreatorCode
       tags: [session]
-      summary: Sign in as a reviewer with name, email, and access code
+      summary: Request the fixed demo verification code
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ReviewerSignInInput"
+              $ref: "#/components/schemas/CreatorCodeRequest"
       responses:
         "200":
-          description: Signed in reviewer session
+          description: Demo verification instructions
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ReviewerSession"
+                $ref: "#/components/schemas/CreatorCodeInstructions"
         "400":
-          description: Invalid sign-in input
+          description: Invalid phone number
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorEnvelope"
-        "401":
-          description: Invalid reviewer access code
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
-    delete:
-      operationId: signOutReviewer
+
+  /auth/verify-code:
+    post:
+      operationId: verifyCreatorCode
       tags: [session]
-      summary: Sign out of reviewer session
+      summary: Verify a creator phone number with the fixed demo code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatorCodeVerification"
       responses:
         "200":
-          description: Signed out reviewer session state
+          description: Verified creator session
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ReviewerSession"
+                $ref: "#/components/schemas/CreatorSession"
+        "400":
+          description: Invalid phone number or verification code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /share/{id}:
+    get:
+      operationId: getMemorialSharePage
+      tags: [sharing]
+      summary: Get a crawler-readable share page and redirect to a public memorial
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: HTML page containing Open Graph metadata
+          content:
+            text/html:
+              schema:
+                type: string
+        "404":
+          description: Memorial not found or not published
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /share/{id}/card.svg:
+    get:
+      operationId: getMemorialShareCard
+      tags: [sharing]
+      summary: Generate a downloadable QR share card for a public memorial
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Share card with QR code
+          content:
+            image/svg+xml:
+              schema:
+                type: string
+        "404":
+          description: Memorial not found or not published
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /share/{id}/card.png:
+    get:
+      operationId: getMemorialShareCardPng
+      tags: [sharing]
+      summary: PNG share card with QR code (used for link previews and downloads)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Share card with QR code
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Memorial not found or not published
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
 
   /memorials:
     get:
@@ -198,32 +250,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CommunityStats"
-
-  /memorials/random:
-    get:
-      operationId: getRandomMemorial
-      tags: [memorials]
-      summary: Fetch a random published memorial
-      parameters:
-        - name: excludeId
-          in: query
-          required: false
-          schema:
-            type: integer
-          description: Optional memorial ID to exclude when browsing the next random memorial
-      responses:
-        "200":
-          description: A random published memorial
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Memorial"
-        "404":
-          description: No published memorials available
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
 
   /memorials/{id}:
     get:
@@ -306,9 +332,10 @@ paths:
 
   /memorials/{id}/submit:
     post:
-      operationId: submitMemorialForReview
+      operationId: publishMemorial
       tags: [creator]
-      summary: Submit a memorial draft for moderator review
+      summary: Publish a memorial draft for the demo
+      description: Demo submissions publish immediately. A production version would add human review before publication.
       parameters:
         - name: id
           in: path
@@ -317,7 +344,7 @@ paths:
             type: integer
       responses:
         "200":
-          description: Memorial submitted for review
+          description: Memorial is now published
           content:
             application/json:
               schema:
@@ -330,6 +357,138 @@ paths:
                 $ref: "#/components/schemas/ErrorEnvelope"
         "404":
           description: Memorial not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /memorials/{id}/switch-mode:
+    post:
+      operationId: switchMemorialMode
+      tags: [creator]
+      summary: Switch an owned Funeral page to Memorial mode
+      description: This one-way demo transition keeps the same memorial URL and requires the owner session.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Memorial mode is active
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Memorial"
+        "400":
+          description: Invalid memorial ID or mode transition
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "404":
+          description: Memorial not found or current creator is not its owner
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /events:
+    post:
+      operationId: trackEvent
+      tags: [events]
+      summary: Log a client-side traction event (allow-listed names only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TrackEventInput"
+      responses:
+        "204":
+          description: Logged
+        "400":
+          description: Unknown event name
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /launchgood/campaigns:
+    get:
+      operationId: searchLaunchGoodCampaigns
+      tags: [memorials]
+      summary: Search active public LaunchGood campaigns
+      description: Searches LaunchGood from the server and returns only active campaigns as external donation links.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 120
+      responses:
+        "200":
+          description: Matching active public campaigns
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LaunchGoodCampaignSearchResult"
+        "400":
+          description: Search query is invalid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "502":
+          description: LaunchGood search is temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "503":
+          description: LaunchGood app credentials have not been configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+
+  /launchgood/campaigns/{id}:
+    get:
+      operationId: getLaunchGoodCampaignDetails
+      tags: [memorials]
+      summary: Get a public LaunchGood campaign story preview
+      description: Fetches the public plain-text campaign story server-side when a creator opens the details panel. The story may be unavailable; the client should keep the campaign link visible.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: "^[0-9]+$"
+      responses:
+        "200":
+          description: Campaign description and summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LaunchGoodCampaignDetails"
+        "400":
+          description: Campaign ID is invalid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "502":
+          description: LaunchGood details are temporarily unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "503":
+          description: LaunchGood app credentials have not been configured
           content:
             application/json:
               schema:
@@ -424,72 +583,40 @@ paths:
               schema:
                 $ref: "#/components/schemas/CreatorSummary"
 
-  /moderation/memorials:
+  /notifications:
     get:
-      operationId: listModerationQueue
-      tags: [moderation]
-      summary: List memorials for moderator review
-      parameters:
-        - name: status
-          in: query
-          required: false
-          schema:
-            type: string
-            enum: [pending, changes_requested, published, all]
+      operationId: listNotifications
+      tags: [creator]
+      summary: Dua notifications for the signed-in owner's pages (newest first)
+      description: Signed-out callers get an empty feed. Polled by the family's phone.
       responses:
         "200":
-          description: Memorials matching moderation filter
+          description: Notification feed
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Memorial"
-        "401":
-          description: Reviewer sign-in required
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
+                $ref: "#/components/schemas/NotificationFeed"
 
-  /moderation/memorials/{id}/review:
+  /notifications/read:
     post:
-      operationId: reviewMemorial
-      tags: [moderation]
-      summary: Approve a pending memorial or request changes with a note
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
+      operationId: markNotificationsRead
+      tags: [creator]
+      summary: Mark the owner's notifications as read (all, or the given ids)
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ModerationDecisionInput"
+              $ref: "#/components/schemas/MarkNotificationsReadInput"
       responses:
         "200":
-          description: Updated memorial after moderator review
+          description: Remaining unread count
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Memorial"
-        "400":
-          description: Invalid moderation decision
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
+                $ref: "#/components/schemas/NotificationReadResult"
         "401":
-          description: Reviewer sign-in required
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorEnvelope"
-        "404":
-          description: Memorial not found
+          description: Not signed in
           content:
             application/json:
               schema:
@@ -612,50 +739,45 @@ components:
 
     CreatorSession:
       type: object
-      required: [authenticated, name, email]
+      required: [authenticated, name, phoneLast4]
       properties:
         authenticated:
           type: boolean
         name:
           type: ["string", "null"]
-        email:
+        phoneLast4:
           type: ["string", "null"]
 
-    CreatorSignInInput:
+    CreatorCodeRequest:
       type: object
-      required: [name, email]
+      required: [phone]
       properties:
-        name:
+        phone:
           type: string
-          minLength: 1
-        email:
-          type: string
-          minLength: 3
+          minLength: 8
+          maxLength: 20
 
-    ReviewerSession:
+    CreatorCodeInstructions:
       type: object
-      required: [authenticated, name, email]
+      required: [message, demoCode]
       properties:
-        authenticated:
-          type: boolean
-        name:
-          type: ["string", "null"]
-        email:
-          type: ["string", "null"]
+        message:
+          type: string
+        demoCode:
+          type: string
+          enum: ["123456"]
 
-    ReviewerSignInInput:
+    CreatorCodeVerification:
       type: object
-      required: [name, email, accessCode]
+      required: [phone, code]
       properties:
-        name:
+        phone:
           type: string
-          minLength: 1
-        email:
+          minLength: 8
+          maxLength: 20
+        code:
           type: string
-          minLength: 3
-        accessCode:
-          type: string
-          minLength: 1
+          pattern: "^\\d{6}$"
 
     MemorialCause:
       type: object
@@ -668,6 +790,49 @@ components:
           type: string
           minLength: 1
 
+    LaunchGoodCampaign:
+      type: object
+      required: [id, name, url, imageUrl, country, tagline]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        url:
+          type: string
+          format: uri
+        imageUrl:
+          type: ["string", "null"]
+          format: uri
+        country:
+          type: ["string", "null"]
+        tagline:
+          type: ["string", "null"]
+          maxLength: 255
+
+    LaunchGoodCampaignDetails:
+      type: object
+      required: [tagline, description, descriptionTruncated]
+      properties:
+        tagline:
+          type: ["string", "null"]
+          maxLength: 255
+        description:
+          type: ["string", "null"]
+          maxLength: 2000
+        descriptionTruncated:
+          type: boolean
+
+    LaunchGoodCampaignSearchResult:
+      type: object
+      required: [campaigns]
+      properties:
+        campaigns:
+          type: array
+          maxItems: 12
+          items:
+            $ref: "#/components/schemas/LaunchGoodCampaign"
+
     Memorial:
       type: object
       required:
@@ -675,10 +840,15 @@ components:
         - slug
         - fullName
         - pronoun
+        - mode
         - birthYear
         - passingYear
         - birthDate
         - passingDate
+        - janazahAt
+        - janazahLocationName
+        - janazahMapUrl
+        - extraJanazahNotes
         - relationship
         - tribute
         - photoUrl
@@ -689,7 +859,6 @@ components:
         - status
         - reviewNote
         - creatorName
-        - creatorEmail
         - duaCount
         - duasThisWeek
         - createdAt
@@ -705,6 +874,9 @@ components:
         pronoun:
           type: string
           enum: [male, female]
+        mode:
+          type: string
+          enum: [funeral, memorial]
         birthYear:
           type: ["integer", "null"]
         passingYear:
@@ -713,6 +885,17 @@ components:
           type: ["string", "null"]
         passingDate:
           type: ["string", "null"]
+        janazahAt:
+          type: ["string", "null"]
+          pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$"
+        janazahLocationName:
+          type: ["string", "null"]
+        janazahMapUrl:
+          type: ["string", "null"]
+          format: uri
+        extraJanazahNotes:
+          type: ["string", "null"]
+          maxLength: 500
         relationship:
           type: ["string", "null"]
         tribute:
@@ -736,8 +919,6 @@ components:
         reviewNote:
           type: ["string", "null"]
         creatorName:
-          type: string
-        creatorEmail:
           type: string
         duaCount:
           type: integer
@@ -769,6 +950,17 @@ components:
           type: ["string", "null"]
         passingDate:
           type: ["string", "null"]
+        janazahAt:
+          type: ["string", "null"]
+          pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$"
+        janazahLocationName:
+          type: ["string", "null"]
+        janazahMapUrl:
+          type: ["string", "null"]
+          format: uri
+        extraJanazahNotes:
+          type: ["string", "null"]
+          maxLength: 500
         relationship:
           type: ["string", "null"]
         tribute:
@@ -803,6 +995,17 @@ components:
           type: ["string", "null"]
         passingDate:
           type: ["string", "null"]
+        janazahAt:
+          type: ["string", "null"]
+          pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$"
+        janazahLocationName:
+          type: ["string", "null"]
+        janazahMapUrl:
+          type: ["string", "null"]
+          format: uri
+        extraJanazahNotes:
+          type: ["string", "null"]
+          maxLength: 500
         relationship:
           type: ["string", "null"]
         tribute:
@@ -828,6 +1031,24 @@ components:
         deviceId:
           type: string
           minLength: 1
+        source:
+          type: string
+          enum: [page, nearby]
+          description: Where the dua was made. Defaults to page.
+
+    TrackEventInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          enum: [page_started, share_tapped, page_viewed, dua_started, nearby_opened, cause_clicked, expenses_clicked, notification_read]
+        memorialId:
+          type: ["integer", "null"]
+        deviceId:
+          type: ["string", "null"]
+        source:
+          type: ["string", "null"]
 
     MakeDuaResult:
       type: object
@@ -880,6 +1101,61 @@ components:
           type: ["string", "null"]
           format: date-time
 
+    NotificationItem:
+      type: object
+      required: [id, memorialId, memorialName, memorialPronoun, type, count, source, at, read]
+      properties:
+        id:
+          type: integer
+        memorialId:
+          type: integer
+        memorialName:
+          type: string
+        memorialPronoun:
+          type: string
+          enum: [male, female]
+        type:
+          type: string
+          enum: [dua_live, dua_summary]
+          description: dua_live is one dua; dua_summary counts a page's duas for one day.
+        count:
+          type: integer
+        source:
+          type: ["string", "null"]
+          description: Where the latest dua was made (page | nearby).
+        at:
+          type: string
+          format: date-time
+          description: Time of the latest dua this notification covers.
+        read:
+          type: boolean
+
+    NotificationFeed:
+      type: object
+      required: [unreadCount, items]
+      properties:
+        unreadCount:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/NotificationItem"
+
+    MarkNotificationsReadInput:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: integer
+
+    NotificationReadResult:
+      type: object
+      required: [unreadCount]
+      properties:
+        unreadCount:
+          type: integer
+
     CreatorSummary:
       type: object
       required:
@@ -910,16 +1186,6 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/DuaActivityItem"
-
-    ModerationDecisionInput:
-      type: object
-      required: [decision]
-      properties:
-        decision:
-          type: string
-          enum: [approve, request_changes]
-        reviewNote:
-          type: ["string", "null"]
 
     UploadUrlRequest:
       type: object

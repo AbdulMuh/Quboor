@@ -8,7 +8,6 @@ import Home from '@/pages/home';
 import MemorialPage from '@/pages/memorial';
 import CreatePage from '@/pages/create';
 import MyMemorials from '@/pages/my-memorials';
-import Moderate from '@/pages/moderate';
 import { Shell } from '@/components/shell';
 import { Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 
@@ -24,7 +23,6 @@ function Router() {
           <Route path="/create" component={CreatePage} />
           <Route path="/create/:id" component={CreatePage} />
           <Route path="/my-memorials" component={MyMemorials} />
-          <Route path="/moderate" component={Moderate} />
           <Route component={NotFound} />
         </Switch>
       </RoutedErrorBoundary>

@@ -1,6 +1,46 @@
 import { sql } from "drizzle-orm";
-import { db, duaLogsTable, memorialsTable } from "@workspace/db";
+import { cemeteriesTable, db, duaLogsTable, memorialsTable } from "@workspace/db";
 import { logger } from "./logger";
+import { normalizeCreatorPhone, ownerIdForPhone } from "./session";
+
+/**
+ * The "family phone" in the demo signs in with this number (code 123456) and owns
+ * the seeded Amina Al-Mansoor page, so a graveside dua for her lands on that phone.
+ * Fictional number (555 range). The owner id is a digest keyed by SESSION_SECRET,
+ * so seed with the same SESSION_SECRET as the server that will serve the demo.
+ */
+export const DEMO_FAMILY_PHONE = process.env.DEMO_FAMILY_PHONE ?? "(555) 010-0001";
+
+function demoFamilyOwnerId(): string | null {
+  const phone = normalizeCreatorPhone(DEMO_FAMILY_PHONE);
+  if (!phone) {
+    logger.warn({ DEMO_FAMILY_PHONE }, "DEMO_FAMILY_PHONE is not a valid phone number; Amina keeps no owner");
+    return null;
+  }
+  try {
+    return ownerIdForPhone(phone);
+  } catch {
+    logger.warn("SESSION_SECRET is not set: the demo family phone will not own Amina's page");
+    return null;
+  }
+}
+
+/**
+ * Wipes every table and re-seeds the known demo state:
+ *   pnpm run seed        (from the repo root)
+ * Never runs automatically. Refuses to run in production unless ALLOW_SEED_RESET=true.
+ */
+export async function resetAndSeed(): Promise<void> {
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_SEED_RESET !== "true") {
+    throw new Error(
+      "Refusing to reset the database in production. Set ALLOW_SEED_RESET=true to override.",
+    );
+  }
+  await db.execute(
+    sql`TRUNCATE TABLE events, notifications, dua_logs, memorials, cemeteries RESTART IDENTITY CASCADE`,
+  );
+  await seedInitialMemorials();
+}
 
 export async function seedInitialMemorials(): Promise<void> {
   const [existing] = await db
@@ -12,6 +52,27 @@ export async function seedInitialMemorials(): Promise<void> {
   }
 
   logger.info("Seeding initial Quboor memorials");
+  const familyOwnerId = demoFamilyOwnerId();
+
+  // One fictional demo cemetery. Labelled as demo data wherever it is shown.
+  const [cemetery] = await db
+    .insert(cemeteriesTable)
+    .values({
+      name: "Garden of Peace Cemetery (demo)",
+      address: "Fictional demo data, not a real place",
+      lat: 32.7555,
+      lng: -97.3308,
+      isDemoData: true,
+    })
+    .returning();
+  // Demo graves for Nearby: all opted in, close together in the same cemetery.
+  const grave = (burialSection: string, burialRow: string, burialPlot: string) => ({
+    nearbyOptIn: true,
+    cemeteryId: cemetery.id,
+    burialSection,
+    burialRow,
+    burialPlot,
+  });
 
   const now = new Date();
   const daysAgo = (n: number) => new Date(now.getTime() - n * 24 * 60 * 60 * 1000);
@@ -21,6 +82,7 @@ export async function seedInitialMemorials(): Promise<void> {
     .values([
       {
         slug: "amina-al-mansoor",
+        ...grave("A", "2", "4"),
         fullName: "Amina Al-Mansoor",
         pronoun: "female",
         birthYear: 1946,
@@ -42,7 +104,7 @@ export async function seedInitialMemorials(): Promise<void> {
         status: "published",
         reviewNote: null,
         creatorName: "Layla Al-Mansoor",
-        creatorEmail: "layla@example.com",
+        creatorEmail: familyOwnerId ?? "layla@example.com",
         duaCount: 1248,
         createdAt: daysAgo(30),
         updatedAt: daysAgo(29),
@@ -50,6 +112,7 @@ export async function seedInitialMemorials(): Promise<void> {
       },
       {
         slug: "dr-yusuf-ibrahim",
+        ...grave("A", "2", "5"),
         fullName: "Dr. Yusuf Ibrahim",
         pronoun: "male",
         birthYear: 1953,
@@ -78,6 +141,7 @@ export async function seedInitialMemorials(): Promise<void> {
       },
       {
         slug: "khadija-siddiqui",
+        ...grave("A", "3", "1"),
         fullName: "Khadija Siddiqui",
         pronoun: "female",
         birthYear: 1964,
@@ -106,6 +170,7 @@ export async function seedInitialMemorials(): Promise<void> {
       },
       {
         slug: "tariq-haddad",
+        ...grave("B", "1", "2"),
         fullName: "Tariq Haddad",
         pronoun: "male",
         birthYear: 1979,
@@ -123,14 +188,14 @@ export async function seedInitialMemorials(): Promise<void> {
           { name: "Mercy Without Limits", url: "https://mwlimits.org" },
           { name: "Khan Academy Free Learning", url: "https://www.khanacademy.org" },
         ],
-        status: "pending",
+        status: "published",
         reviewNote: null,
         creatorName: "Nadia Haddad",
         creatorEmail: "nadia@example.com",
         duaCount: 0,
         createdAt: daysAgo(1),
         updatedAt: daysAgo(1),
-        publishedAt: null,
+        publishedAt: daysAgo(1),
       },
     ])
     .returning();

@@ -72,6 +72,12 @@ export default defineConfig({
     fs: {
       strict: true,
     },
+    // Local dev only: forward /api to the API server (on Replit the shared proxy
+    // routes /api before it reaches Vite). changeOrigin: false keeps the original
+    // host so share links and QR codes point at the web app's address.
+    proxy: {
+      '/api': { target: `http://localhost:${process.env.API_PORT ?? 8080}`, changeOrigin: false },
+    },
   },
   preview: {
     port,

@@ -5,13 +5,11 @@ import { Check, ImagePlus, Monitor, Plus, Smartphone, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useGetCreatorSession,
-  useSignOutCreator,
-  getGetCreatorSessionQueryKey,
   useCreateMemorialDraft,
   useUpdateMemorial,
   useGetMemorial,
   getGetMemorialQueryKey,
-  useSubmitMemorialForReview,
+  usePublishMemorial,
   useRequestUploadUrl,
   getListCreatorMemorialsQueryKey,
   type Memorial,
@@ -20,15 +18,21 @@ import {
 } from "@workspace/api-client-react";
 import { SignInPanel } from "@/components/sign-in-panel";
 import { MemorialView } from "@/components/memorial-view";
+import { SharePanel } from "@/components/share-panel";
+import { formatJanazah } from "@/lib/quboor";
+import { track } from "@/lib/track";
+import { LaunchGoodCampaignSearch } from "@/components/launchgood-campaign-search";
 import { Portrait } from "@/components/portrait";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
-const STEPS = ["Sign in", "Their details", "A photo", "Causes", "Preview", "Submit"];
+const STEPS = ["Essentials", "About them", "A photo", "Causes", "Preview", "Publish"];
+const LOCAL_DRAFT_KEY = "quboor.createDraft.v1";
 
 interface Form {
   fullName: string;
@@ -37,6 +41,10 @@ interface Form {
   birthYear: string;
   passingDate: string;
   passingYear: string;
+  janazahAt: string;
+  janazahLocationName: string;
+  janazahMapUrl: string;
+  extraJanazahNotes: string;
   relationship: string;
   tribute: string;
   photoUrl: string | null;
@@ -48,14 +56,32 @@ interface Form {
 
 const EMPTY: Form = {
   fullName: "", pronoun: "male", birthDate: "", birthYear: "", passingDate: "", passingYear: "",
+  janazahAt: "", janazahLocationName: "", janazahMapUrl: "", extraJanazahNotes: "",
   relationship: "", tribute: "", photoUrl: null, photoCropX: 50, photoCropY: 50, photoZoom: 1, causes: [],
 };
+
+function readLocalDraft(): Form {
+  try {
+    const stored = localStorage.getItem(LOCAL_DRAFT_KEY);
+    if (!stored) return EMPTY;
+    const value = JSON.parse(stored) as Partial<Form>;
+    return {
+      ...EMPTY,
+      ...value,
+      causes: Array.isArray(value.causes) ? value.causes : [],
+    };
+  } catch {
+    return EMPTY;
+  }
+}
 
 function fromMemorial(m: Memorial): Form {
   return {
     fullName: m.fullName ?? "", pronoun: m.pronoun ?? "male",
     birthDate: m.birthDate?.slice(0, 10) ?? "", birthYear: m.birthYear ? String(m.birthYear) : "",
     passingDate: m.passingDate?.slice(0, 10) ?? "", passingYear: m.passingYear ? String(m.passingYear) : "",
+    janazahAt: m.janazahAt ?? "", janazahLocationName: m.janazahLocationName ?? "",
+    janazahMapUrl: m.janazahMapUrl ?? "", extraJanazahNotes: m.extraJanazahNotes ?? "",
     relationship: m.relationship ?? "", tribute: m.tribute ?? "", photoUrl: m.photoUrl,
     photoCropX: m.photoCropX ?? 50, photoCropY: m.photoCropY ?? 50, photoZoom: m.photoZoom ?? 1, causes: m.causes ?? [],
   };
@@ -72,6 +98,10 @@ function toPayload(f: Form): MemorialUpdate {
     fullName: f.fullName.trim(), pronoun: f.pronoun,
     birthDate: f.birthDate || null, birthYear: yr(f.birthDate, f.birthYear),
     passingDate: f.passingDate || null, passingYear: yr(f.passingDate, f.passingYear),
+    janazahAt: f.janazahAt || null,
+    janazahLocationName: f.janazahLocationName.trim() || null,
+    janazahMapUrl: f.janazahMapUrl.trim() ? normUrl(f.janazahMapUrl) : null,
+    extraJanazahNotes: f.extraJanazahNotes.trim() || null,
     relationship: f.relationship.trim() || null, tribute: f.tribute.trim() || null,
     photoUrl: f.photoUrl, photoCropX: f.photoCropX, photoCropY: f.photoCropY, photoZoom: f.photoZoom,
     causes: f.causes.filter((c) => c.name.trim() && c.url.trim()).map((c) => ({ name: c.name.trim(), url: normUrl(c.url) })),
@@ -93,23 +123,48 @@ export default function CreatePage() {
 
   const session = useGetCreatorSession();
   const authed = !!session.data?.authenticated;
-  const initialStep = Number(new URLSearchParams(search).get("step")) || (id ? 2 : 1);
+  const initialStep = Math.min(6, Math.max(1, Number(new URLSearchParams(search).get("step")) || 1));
   const [step, setStep] = useState(initialStep);
   const [dir, setDir] = useState(1);
-  const [form, setForm] = useState<Form>(EMPTY);
+  const [form, setForm] = useState<Form>(() => id ? EMPTY : readLocalDraft());
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [publishError, setPublishError] = useState<string | null>(null);
+  const [basicsAttempted, setBasicsAttempted] = useState(false);
 
   const memorial = useGetMemorial(id ?? 0, { query: { enabled: !!id && authed, queryKey: getGetMemorialQueryKey(id ?? 0) } });
   const createDraft = useCreateMemorialDraft();
   const update = useUpdateMemorial();
-  const submit = useSubmitMemorialForReview();
-  const signOut = useSignOutCreator();
+  const publish = usePublishMemorial();
 
   const initializedFor = useRef<number | null>(null);
+  const draftId = useRef<number | null>(id);
+  const previousRouteId = useRef<number | null>(id);
   const lastSaved = useRef<string>("");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mutateRef = useRef(update.mutateAsync);
   mutateRef.current = update.mutateAsync;
+
+  const started = useRef(false);
+  useEffect(() => {
+    if (!id && !started.current) {
+      started.current = true;
+      track("page_started");
+    }
+  }, [id]);
+
+  useEffect(() => {
+    if (previousRouteId.current !== id) {
+      previousRouteId.current = id;
+      draftId.current = id;
+      if (!id) {
+        initializedFor.current = null;
+        lastSaved.current = "";
+        setForm(readLocalDraft());
+        setStep(1);
+        setDir(1);
+      }
+    }
+  }, [id]);
 
   useEffect(() => {
     if (memorial.data && id && initializedFor.current !== id) {
@@ -119,6 +174,16 @@ export default function CreatePage() {
       lastSaved.current = JSON.stringify(toPayload(f));
     }
   }, [memorial.data, id]);
+
+  useEffect(() => {
+    if (!id) {
+      try {
+        localStorage.setItem(LOCAL_DRAFT_KEY, JSON.stringify(form));
+      } catch {
+        // Keep the in-memory form usable when browser storage is unavailable.
+      }
+    }
+  }, [form, id]);
 
   const save = async (f: Form) => {
     if (!id) return;
@@ -147,7 +212,17 @@ export default function CreatePage() {
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((p) => ({ ...p, [k]: v }));
 
+  const missingBasics = [
+    form.fullName.trim().length < 2 && "their full name",
+    !form.janazahAt && "janazah date and time",
+    !form.janazahLocationName.trim() && "janazah location",
+  ].filter(Boolean) as string[];
+
   const go = async (n: number) => {
+    if (step === 1 && n > step) {
+      setBasicsAttempted(true);
+      if (missingBasics.length > 0) return;
+    }
     if (timer.current) clearTimeout(timer.current);
     await save(form);
     setDir(n > step ? 1 : -1);
@@ -155,47 +230,58 @@ export default function CreatePage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const continueFromSignIn = () => {
-    if (id) { void go(2); return; }
-    createDraft.mutate(
-      { data: { fullName: "", pronoun: "male", causes: [] } },
-      {
-        onSuccess: (m) => {
-          qc.invalidateQueries({ queryKey: getListCreatorMemorialsQueryKey() });
-          navigate(`/create/${m.id}?step=2`);
-          setDir(1);
-          setStep(2);
-        },
-        onError: () => toast({ title: "Couldn't start a draft", description: "Please try again." }),
-      },
-    );
-  };
-
-  const effectiveStep = !authed ? 1 : step;
+  const effectiveStep = step;
   const status = memorial.data?.status;
-  const missing = [!form.fullName.trim() && "their full name", !yr(form.passingDate, form.passingYear) && "the year they passed"].filter(Boolean) as string[];
+  const isPublishing = createDraft.isPending || update.isPending || publish.isPending;
 
-  const doSubmit = async () => {
-    if (!id) return;
-    await save(form);
-    submit.mutate({ id }, {
-      onSuccess: (m) => {
-        qc.setQueryData(getGetMemorialQueryKey(id), m);
-        qc.invalidateQueries({ queryKey: getListCreatorMemorialsQueryKey() });
-      },
-      onError: () => toast({ title: "Couldn't submit", description: "Please check the details and try again." }),
-    });
+  const publishPage = async () => {
+    setPublishError(null);
+    try {
+      const payload = toPayload(form);
+      let memorialId = id ?? draftId.current;
+      if (!memorialId) {
+        const created = await createDraft.mutateAsync({
+          data: { fullName: payload.fullName, pronoun: form.pronoun, causes: payload.causes },
+        });
+        memorialId = created.id;
+        draftId.current = memorialId;
+      }
+
+      await update.mutateAsync({ id: memorialId, data: payload });
+      const live = await publish.mutateAsync({ id: memorialId });
+      qc.setQueryData(getGetMemorialQueryKey(memorialId), live);
+      qc.invalidateQueries({ queryKey: getListCreatorMemorialsQueryKey() });
+      qc.invalidateQueries({ queryKey: getGetMemorialQueryKey(memorialId) });
+      try {
+        localStorage.removeItem(LOCAL_DRAFT_KEY);
+      } catch {
+        // Publishing does not depend on local browser storage.
+      }
+      navigate(`/create/${memorialId}?step=6`);
+      setStep(6);
+      setDir(1);
+    } catch {
+      setPublishError("We couldn't publish the page just now. Your details are still here—please try again.");
+    }
   };
 
   if (session.isLoading || (id && authed && memorial.isLoading)) {
     return <div className="mx-auto max-w-5xl px-5 py-16"><Skeleton className="h-8 w-64 bg-muted" /><Skeleton className="mt-8 h-80 w-full rounded-3xl bg-muted" /></div>;
   }
 
+  if (id && !authed) {
+    return (
+      <div className="mx-auto max-w-5xl px-5 py-16">
+        <SignInPanel title="Sign in to continue" subtitle="Verify the phone number used when this memorial was created." />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-6xl px-5 py-10 md:py-14">
       <div className="grid gap-10 md:grid-cols-[220px_1fr]">
         <aside>
-          <p className="text-[11px] uppercase tracking-[0.3em] text-accent">New memorial</p>
+          <p className="text-[11px] uppercase tracking-[0.3em] text-accent">Create a memorial</p>
           <ol className="mt-5 hidden space-y-1 md:block">
             {STEPS.map((s, i) => {
               const n = i + 1;
@@ -203,8 +289,8 @@ export default function CreatePage() {
               const active = n === effectiveStep;
               return (
                 <li key={s}>
-                  <button disabled={!id || !authed || n === 1} onClick={() => go(n)} data-testid={`button-step-${n}`}
-                    className={cn("flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-sm transition-colors", active ? "text-primary" : "text-muted-foreground", id && authed && n !== 1 && "hover:bg-muted/60")}>
+                  <button disabled={n > effectiveStep} onClick={() => go(n)} data-testid={`button-step-${n}`}
+                    className={cn("flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-sm transition-colors", active ? "text-primary" : "text-muted-foreground", n <= effectiveStep && "hover:bg-muted/60")}>
                     <span className={cn("grid h-7 w-7 place-items-center rounded-full border text-xs transition-all", active ? "border-primary bg-primary text-primary-foreground" : done ? "border-accent bg-accent/15 text-[hsl(30_70%_32%)]" : "border-border")}>
                       {done ? <Check className="h-3.5 w-3.5" /> : n}
                     </span>
@@ -217,7 +303,7 @@ export default function CreatePage() {
           <div className="mt-3 flex items-center gap-1 md:hidden">
             {STEPS.map((_, i) => <span key={i} className={cn("h-1 flex-1 rounded-full transition-colors", i < effectiveStep ? "bg-accent" : "bg-border")} />)}
           </div>
-          <p className="mt-2 text-sm md:hidden">Step {effectiveStep} of 6 · {STEPS[effectiveStep - 1]}</p>
+          <p className="mt-2 text-sm md:hidden">Step {effectiveStep} of {STEPS.length} · {STEPS[effectiveStep - 1]}</p>
           {id && authed && (
             <p className="mt-6 text-xs text-muted-foreground" data-testid="status-autosave">
               {saveState === "saving" ? "Saving…" : saveState === "saved" ? "Draft saved" : saveState === "error" ? "Couldn't save — will retry" : "Saves as you write"}
@@ -236,28 +322,35 @@ export default function CreatePage() {
               initial={{ opacity: 0, x: dir * 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir * -24 }}
               transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}>
               {effectiveStep === 1 && (
-                authed ? (
-                  <div className="max-w-md">
-                    <h2 className="font-display text-4xl text-primary">Welcome back, {session.data?.name?.split(" ")[0]}</h2>
-                    <p className="mt-3 text-muted-foreground">You're signed in as {session.data?.email}. Your draft will save to your account as you go.</p>
-                    <div className="mt-8 flex flex-wrap gap-3">
-                      <button onClick={continueFromSignIn} disabled={createDraft.isPending} className="rounded-full bg-primary px-7 py-3 text-primary-foreground disabled:opacity-60" data-testid="button-continue-signed-in">
-                        {createDraft.isPending ? "Preparing…" : "Begin"}
-                      </button>
-                      <button onClick={() => signOut.mutate(undefined, { onSuccess: (d) => qc.setQueryData(getGetCreatorSessionQueryKey(), d) })} className="rounded-full px-5 py-3 text-sm text-muted-foreground hover:text-foreground" data-testid="button-not-you">Not you? Sign out</button>
-                    </div>
+                <StepFrame title="Start with the essentials" sub="Add the name, janazah date and time, and location first. Everything else is optional.">
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <Field label="Full name · required" className="sm:col-span-2">
+                      <Input value={form.fullName} onChange={(e) => set("fullName", e.target.value)} placeholder="Abdul Rahman Qureshi" autoComplete="off" className="h-12 rounded-xl bg-card text-lg" aria-required="true" data-testid="input-fullname" />
+                    </Field>
+                    <Field label="Janazah date and time · required">
+                      <Input type="datetime-local" step={60} value={form.janazahAt} onChange={(e) => set("janazahAt", e.target.value)} className="h-12 rounded-xl bg-card" aria-required="true" data-testid="input-janazah-at" />
+                    </Field>
+                    <Field label="Location · required">
+                      <Input value={form.janazahLocationName} onChange={(e) => set("janazahLocationName", e.target.value)} placeholder="Masjid name or address" className="h-12 rounded-xl bg-card" aria-required="true" data-testid="input-janazah-location" />
+                    </Field>
+                    <Field label="Map link (optional)" className="sm:col-span-2">
+                      <Input type="url" value={form.janazahMapUrl} onChange={(e) => set("janazahMapUrl", e.target.value)} onBlur={() => set("janazahMapUrl", normUrl(form.janazahMapUrl))} placeholder="https://maps.google.com/…" className="h-12 rounded-xl bg-card" data-testid="input-janazah-map" />
+                    </Field>
+                    <Field label="Extra janazah notes (optional)" className="sm:col-span-2">
+                      <Textarea value={form.extraJanazahNotes} maxLength={500} onChange={(e) => set("extraJanazahNotes", e.target.value)} placeholder="Entry, parking, or gathering details" className="min-h-24 rounded-xl bg-card" data-testid="input-janazah-notes" />
+                    </Field>
                   </div>
-                ) : (
-                  <div className="max-w-md"><SignInPanel /></div>
-                )
+                  {basicsAttempted && missingBasics.length > 0 && (
+                    <p className="mt-4 text-sm text-destructive" role="alert" data-testid="text-required-intake-error">
+                      Add {missingBasics.join(", ")} before continuing.
+                    </p>
+                  )}
+                </StepFrame>
               )}
 
               {effectiveStep === 2 && (
-                <StepFrame title="Tell us who they were" sub="Their name, and the years they were given.">
+                <StepFrame title="About them" sub="These details are optional. You can share as much or as little as you like.">
                   <div className="grid gap-5 sm:grid-cols-2">
-                    <Field label="Full name" className="sm:col-span-2">
-                      <Input value={form.fullName} onChange={(e) => set("fullName", e.target.value)} placeholder="Abdul Rahman Qureshi" className="h-12 rounded-xl bg-card text-lg" data-testid="input-fullname" />
-                    </Field>
                     <Field label="Make dua for" className="sm:col-span-2">
                       <div className="flex gap-2">
                         {(["male", "female"] as const).map((p) => (
@@ -282,8 +375,13 @@ export default function CreatePage() {
               {effectiveStep === 3 && <PhotoStep form={form} set={set} />}
 
               {effectiveStep === 4 && (
-                <StepFrame title="Causes they cared about" sub="Up to three. Visitors can give in their name — a sadaqah jariyah that continues.">
+                <StepFrame title="Causes they cared about" sub="Start with a suggestion or search in your own words. You can skip this step and add causes later from My Memorials. Visitors give on LaunchGood; Quboor does not process donations.">
                   <div className="space-y-4">
+                    <LaunchGoodCampaignSearch
+                      selectedCauses={form.causes}
+                      disabled={form.causes.length >= 3}
+                      onAdd={(cause) => set("causes", [...form.causes, cause])}
+                    />
                     {form.causes.map((c, i) => (
                       <motion.div key={i} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="grid gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-[1fr_1.3fr_auto]">
                         <Input value={c.name} onChange={(e) => set("causes", form.causes.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} placeholder="Water well in Tharparkar" className="h-11 rounded-xl" data-testid={`input-cause-name-${i}`} />
@@ -302,67 +400,65 @@ export default function CreatePage() {
 
               {effectiveStep === 5 && <PreviewStep form={form} />}
 
-              {effectiveStep === 6 && (
-                status === "pending" ? (
-                  <div className="flex flex-col items-center py-10 text-center" data-testid="status-pending">
-                    <div className="dusk arch relative grid h-48 w-36 place-items-center">
-                      <motion.span className="h-3 w-3 rounded-full bg-[hsl(33_82%_60%)]" animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 3, repeat: Infinity }} />
+              {effectiveStep === 6 && status === "published" ? (
+                <div className="flex flex-col items-center py-10 text-center" data-testid="status-published">
+                  <div className="dusk arch relative grid h-48 w-36 place-items-center">
+                    <motion.span className="h-3 w-3 rounded-full bg-[hsl(33_82%_60%)]" animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 3, repeat: Infinity }} />
+                  </div>
+                  <p className="mt-8 text-[11px] uppercase tracking-[0.3em] text-accent">Ready to share</p>
+                  <h2 className="mt-3 font-display text-4xl text-primary">{form.fullName}'s page is live</h2>
+                  <p className="mt-3 max-w-md text-muted-foreground">For this demo, pages publish immediately. In a full service, a person would review each page before it goes live.</p>
+                  {id && <SharePanel id={id} name={form.fullName} janazah={{ at: form.janazahAt || null, location: form.janazahLocationName || null }} />}
+                  <Link href={`/memorial/${id}`} className="mt-6 rounded-full border border-border px-7 py-3 text-sm text-primary" data-testid="link-view-live">View live page</Link>
+                </div>
+              ) : effectiveStep === 6 ? (
+                <StepFrame title="Ready to share" sub="For this demo, pages publish immediately. In a full service, a person would review each page before it goes live.">
+                  <ul className="space-y-2 rounded-2xl border border-border bg-card p-5 text-sm">
+                    <Row ok={!!form.fullName.trim()} label={form.fullName || "Full name"} />
+                    <Row ok={!!form.janazahAt} label={formatJanazah(form.janazahAt) || "Janazah date and time"} />
+                    <Row ok={!!form.janazahLocationName.trim()} label={form.janazahLocationName || "Janazah location"} />
+                    <Row ok={!!form.janazahMapUrl} label="Map link" optional />
+                    <Row ok={!!yr(form.passingDate, form.passingYear)} label="Year of passing" optional />
+                    <Row ok={!!form.photoUrl} label="Photo" optional />
+                    <Row ok={!!form.tribute.trim()} label="Tribute" optional />
+                    <Row ok={form.causes.some((c) => c.name && c.url)} label={`${form.causes.filter((c) => c.name && c.url).length} cause(s)`} optional />
+                  </ul>
+                  {missingBasics.length > 0 && <p className="mt-4 text-sm text-destructive">Please add {missingBasics.join(", ")} before publishing.</p>}
+                  {publishError && <p className="mt-4 text-sm text-destructive" role="alert">{publishError}</p>}
+                  {!authed ? (
+                    <div className="mt-8">
+                      <SignInPanel
+                        title="One last step before sharing"
+                        subtitle="Verify your phone so you can return to this page. No SMS is sent in the demo."
+                        submitLabel="Verify and publish"
+                        onSignedIn={publishPage}
+                      />
                     </div>
-                    <p className="mt-8 text-[11px] uppercase tracking-[0.3em] text-accent">Pending review</p>
-                    <h2 className="mt-3 font-display text-4xl text-primary">{form.fullName}'s page is with us</h2>
-                    <p className="mt-3 max-w-md text-muted-foreground">A reviewer will look it over with care, usually within a day. We'll publish it, or send a gentle note if anything needs changing.</p>
-                    <Link href="/my-memorials" className="mt-8 rounded-full bg-primary px-7 py-3 text-primary-foreground" data-testid="link-to-my-memorials">Go to my memorials</Link>
-                  </div>
-                ) : status === "published" ? (
-                  <div className="py-10 text-center">
-                    <h2 className="font-display text-4xl text-primary">This page is live</h2>
-                    <Link href={`/memorial/${id}`} className="mt-6 inline-block rounded-full bg-primary px-7 py-3 text-primary-foreground" data-testid="link-view-live">View live page</Link>
-                  </div>
-                ) : (
-                  <StepFrame title="Ready to share" sub="Every page is read by a person before it goes live, to keep this place safe and dignified.">
-                    <ul className="space-y-2 rounded-2xl border border-border bg-card p-5 text-sm">
-                      <Row ok={!!form.fullName.trim()} label={form.fullName || "Full name"} />
-                      <Row ok={!!yr(form.passingDate, form.passingYear)} label="Year of passing" />
-                      <Row ok={!!form.photoUrl} label="Photo" optional />
-                      <Row ok={!!form.tribute.trim()} label="Tribute" optional />
-                      <Row ok={form.causes.some((c) => c.name && c.url)} label={`${form.causes.filter((c) => c.name && c.url).length} cause(s)`} optional />
-                    </ul>
-                    {missing.length > 0 && <p className="mt-4 text-sm text-destructive">Please add {missing.join(" and ")} before submitting.</p>}
-                    <button onClick={doSubmit} disabled={missing.length > 0 || submit.isPending} className="mt-8 w-full rounded-full bg-primary py-4 font-display text-xl text-primary-foreground disabled:opacity-50 sm:w-auto sm:px-12" data-testid="button-submit-review">
-                      {submit.isPending ? "Submitting…" : status === "changes_requested" ? "Resubmit for review" : "Submit for review"}
+                  ) : (
+                      <button onClick={publishPage} disabled={missingBasics.length > 0 || isPublishing} className="mt-8 w-full rounded-full bg-primary py-4 font-display text-xl text-primary-foreground disabled:opacity-50 sm:w-auto sm:px-12" data-testid="button-publish">
+                      {isPublishing ? "Publishing…" : "Publish memorial"}
                     </button>
-                  </StepFrame>
-                )
-              )}
+                  )}
+                </StepFrame>
+              ) : null}
             </motion.div>
           </AnimatePresence>
 
-          {authed && id && effectiveStep > 1 && !(effectiveStep === 6) && (
+          {(!id || authed) && effectiveStep < 6 && (
             <div className="mt-12 flex items-center justify-between border-t border-border pt-6">
-              <button onClick={() => go(effectiveStep - 1)} disabled={effectiveStep === 2} className="rounded-full px-5 py-2.5 text-sm text-muted-foreground hover:text-foreground disabled:opacity-0" data-testid="button-back">Back</button>
+              <button onClick={() => go(effectiveStep - 1)} disabled={effectiveStep === 1} className="rounded-full px-5 py-2.5 text-sm text-muted-foreground hover:text-foreground disabled:opacity-0" data-testid="button-back">Back</button>
               <div className="flex gap-2">
-                <button onClick={() => { if (timer.current) clearTimeout(timer.current); save(form); }} className="rounded-full border border-border px-5 py-2.5 text-sm hover:bg-muted" data-testid="button-save">Save</button>
-                <button onClick={() => go(effectiveStep + 1)} className="rounded-full bg-primary px-7 py-2.5 text-sm text-primary-foreground" data-testid="button-next">Next</button>
+                {id && <button onClick={() => { if (timer.current) clearTimeout(timer.current); save(form); }} className="rounded-full border border-border px-5 py-2.5 text-sm hover:bg-muted" data-testid="button-save">Save</button>}
+                <button onClick={() => go(effectiveStep + 1)} className="rounded-full bg-primary px-7 py-2.5 text-sm text-primary-foreground" data-testid="button-next">
+                  {effectiveStep === 4 && !form.causes.some((cause) => cause.name.trim() && cause.url.trim()) ? "Skip for now" : "Next"}
+                </button>
               </div>
             </div>
           )}
-          {/* Signed-out users on step 1 continue automatically once signed in */}
-          <AutoContinue authed={authed} id={id} step={effectiveStep} onReady={continueFromSignIn} pending={createDraft.isPending} />
         </section>
       </div>
     </div>
   );
-}
-
-function AutoContinue({ authed, id, step, onReady, pending }: { authed: boolean; id: number | null; step: number; onReady: () => void; pending: boolean }) {
-  const wasAuthed = useRef(authed);
-  const cb = useRef(onReady);
-  cb.current = onReady;
-  useEffect(() => {
-    if (!wasAuthed.current && authed && step === 1 && !pending) cb.current();
-    wasAuthed.current = authed;
-  }, [authed, id, step, pending]);
-  return null;
 }
 
 function StepFrame({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {
@@ -462,13 +558,21 @@ function PhotoStep({ form, set }: { form: Form; set: <K extends keyof Form>(k: K
 function PreviewStep({ form }: { form: Form }) {
   const [mode, setMode] = useState<"phone" | "web">("phone");
   const p = toPayload(form);
+  const hasCauses = (p.causes ?? []).length > 0;
   const m = {
-    fullName: p.fullName ?? "", pronoun: form.pronoun, birthYear: p.birthYear ?? null, passingYear: p.passingYear ?? null,
+    fullName: p.fullName ?? "", pronoun: form.pronoun, mode: "funeral" as const, birthYear: p.birthYear ?? null, passingYear: p.passingYear ?? null,
     birthDate: p.birthDate ?? null, passingDate: p.passingDate ?? null, relationship: p.relationship ?? null, tribute: p.tribute ?? null,
+    janazahAt: p.janazahAt ?? null, janazahLocationName: p.janazahLocationName ?? null,
+    janazahMapUrl: p.janazahMapUrl ?? null, extraJanazahNotes: p.extraJanazahNotes ?? null,
     photoUrl: form.photoUrl, photoCropX: form.photoCropX, photoCropY: form.photoCropY, photoZoom: form.photoZoom, causes: p.causes ?? [], duaCount: 0,
   };
   return (
-    <StepFrame title="As visitors will see it" sub="Take a moment. This is how their page will appear.">
+    <StepFrame
+      title="As visitors will see it"
+      sub={hasCauses
+        ? "This shows the page’s Funeral mode. Added causes appear on the same link after you switch to Memorial mode."
+        : "You can add causes later from My Memorials. They appear on the same link after you switch to Memorial mode."}
+    >
       <div className="mb-6 inline-flex rounded-full border border-border bg-card p-1">
         {([["phone", Smartphone, "Phone"], ["web", Monitor, "Web"]] as const).map(([k, Icon, l]) => (
           <button key={k} onClick={() => setMode(k)} data-testid={`button-preview-${k}`} className={cn("inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm transition-colors", mode === k ? "bg-primary text-primary-foreground" : "text-muted-foreground")}>
@@ -481,7 +585,7 @@ function PreviewStep({ form }: { form: Form }) {
           {mode === "phone" ? (
             <div className="mx-auto w-[340px] rounded-[2.75rem] border-[10px] border-[hsl(222_35%_16%)] bg-background shadow-2xl">
               <div className="mx-auto mt-2 h-5 w-24 rounded-full bg-[hsl(222_35%_16%)]" />
-              <div className="h-[620px] overflow-y-auto rounded-b-[2rem]"><MemorialView m={m} compact preview onDua={() => {}} /></div>
+              <div className="h-[620px] overflow-y-auto rounded-b-[2rem]"><MemorialView m={m} compact preview /></div>
             </div>
           ) : (
             <div className="overflow-hidden rounded-2xl border border-border bg-background shadow-xl">
@@ -489,7 +593,7 @@ function PreviewStep({ form }: { form: Form }) {
                 <span className="h-2.5 w-2.5 rounded-full bg-border" /><span className="h-2.5 w-2.5 rounded-full bg-border" /><span className="h-2.5 w-2.5 rounded-full bg-border" />
                 <span className="ml-3 truncate rounded-full bg-card px-3 py-1 text-xs text-muted-foreground">quboor / memorial</span>
               </div>
-              <div className="max-h-[680px] overflow-y-auto"><MemorialView m={m} preview onDua={() => {}} /></div>
+              <div className="max-h-[680px] overflow-y-auto"><MemorialView m={m} preview /></div>
             </div>
           )}
         </motion.div>

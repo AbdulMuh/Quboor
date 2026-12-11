@@ -53,6 +53,21 @@ export function lifespan(m: Pick<Memorial, "birthYear" | "birthDate" | "passingY
 
 export const fmt = (n: number | null | undefined) => (n ?? 0).toLocaleString("en-US");
 
+export function formatJanazah(value?: string | null) {
+  if (!value || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  const date = new Date(`${value}:00Z`);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat(undefined, {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "UTC",
+  }).format(date);
+}
+
 export function initials(name: string) {
   return (
     name
@@ -69,6 +84,21 @@ export function memorialPath(id: number) {
 }
 
 export function shareUrl(id: number) {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  return `${window.location.origin}${base}/api/share/${id}`;
+}
+
+export function shareCardUrl(id: number) {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  return `${base}/api/share/${id}/card.svg`;
+}
+
+export function shareCardPngUrl(id: number) {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  return `${base}/api/share/${id}/card.png`;
+}
+
+export function memorialUrl(id: number) {
   const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   return `${window.location.origin}${base}/memorial/${id}`;
 }

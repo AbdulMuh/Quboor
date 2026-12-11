@@ -1,0 +1,5 @@
+- [Quboor moderation scope](quboor-moderation-scope.md) — review is a demo talking point, not a functional publishing gate.
+- [Creator phone identity](creator-phone-identity.md) — demo phone sign-in uses a signed session and keyed digest; raw phone numbers never enter memorial records.
+- [Janazah wall-clock times](janazah-local-time.md) — preserve the family-entered local date and time because no event timezone is collected.
+- [Quboor mode transitions](quboor-mode-transitions.md) — preserve existing pages as memorials; new creator drafts start in Funeral mode and can switch one way.
+- [LaunchGood campaign links](launchgood-campaign-links.md) — server-side search works with app credentials; full story text needs a user-authenticated MCP connection.

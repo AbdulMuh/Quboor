@@ -1,24 +1,19 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "wouter";
+import { Link } from "wouter";
 import { motion } from "framer-motion";
-import { Search, Shuffle } from "lucide-react";
+import { Search } from "lucide-react";
 import {
   useListPublishedMemorials,
   getListPublishedMemorialsQueryKey,
   useGetCommunityStats,
-  getRandomMemorial,
 } from "@workspace/api-client-react";
 import { Portrait } from "@/components/portrait";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useToast } from "@/hooks/use-toast";
 import { asset, fmt, lifespan } from "@/lib/quboor";
 
 export default function Home() {
-  const [, navigate] = useLocation();
-  const { toast } = useToast();
   const [q, setQ] = useState("");
   const [search, setSearch] = useState("");
-  const [finding, setFinding] = useState(false);
 
   useEffect(() => {
     const t = setTimeout(() => setSearch(q.trim()), 300);
@@ -29,18 +24,6 @@ export default function Home() {
   const list = useListPublishedMemorials(params, { query: { queryKey: getListPublishedMemorialsQueryKey(params) } });
   const stats = useGetCommunityStats();
 
-  const showSomeone = async () => {
-    setFinding(true);
-    try {
-      const m = await getRandomMemorial();
-      navigate(`/memorial/${m.id}`);
-    } catch {
-      toast({ title: "No memorials yet", description: "When the first page is published, you'll find it here." });
-    } finally {
-      setFinding(false);
-    }
-  };
-
   return (
     <div>
       <section className="dusk relative overflow-hidden text-[hsl(38_45%_92%)]">
@@ -50,16 +33,16 @@ export default function Home() {
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}>
             <p className="text-[11px] uppercase tracking-[0.4em] text-[hsl(33_82%_64%)]">A quiet place to remember</p>
             <h1 className="mt-6 font-display text-5xl leading-[0.98] md:text-7xl">
-              Every name here<br />
-              <em className="text-[hsl(33_82%_68%)]">is still loved.</em>
+              Remember someone<br />
+              <em className="text-[hsl(33_82%_68%)]">by name.</em>
             </h1>
             <p className="mt-6 max-w-md text-white/75">
-              Sit a while with someone you never met. Read their name, make a dua for them, and leave a little light where it is needed.
+              Search for someone you know, visit their memorial, and make dua. You can also create a page to share with family and friends.
             </p>
             <div className="mt-10 flex flex-wrap gap-3">
-              <button onClick={showSomeone} disabled={finding} data-testid="button-show-someone" className="inline-flex items-center gap-2 rounded-full bg-[hsl(33_82%_56%)] px-7 py-3.5 font-medium text-[hsl(222_42%_14%)] transition-transform hover:-translate-y-0.5 disabled:opacity-70">
-                <Shuffle className="h-4 w-4" /> {finding ? "Finding someone…" : "Show me someone"}
-              </button>
+              <a href="#memorials" data-testid="link-hero-browse" className="rounded-full bg-[hsl(33_82%_56%)] px-7 py-3.5 font-medium text-[hsl(222_42%_14%)] transition-transform hover:-translate-y-0.5">
+                Browse memorials
+              </a>
               <Link href="/create" data-testid="link-hero-create" className="rounded-full border border-white/25 px-7 py-3.5 text-white/90 transition-colors hover:bg-white/10">
                 Create a memorial
               </Link>
@@ -78,11 +61,11 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 py-14 md:py-20">
+      <section id="memorials" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-14 md:py-20">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div>
-            <p className="star-rule w-40 text-[11px] uppercase tracking-[0.3em]">The courtyard</p>
-            <h2 className="mt-3 font-display text-4xl text-primary">Those we remember</h2>
+            <p className="star-rule w-40 text-[11px] uppercase tracking-[0.3em]">Memorial directory</p>
+            <h2 className="mt-3 font-display text-4xl text-primary">Browse by name</h2>
           </div>
           <label className="relative block w-full md:w-80">
             <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

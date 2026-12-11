@@ -18,31 +18,37 @@ export interface CreatorSession {
   /** @nullable */
   name: string | null;
   /** @nullable */
-  email: string | null;
+  phoneLast4: string | null;
 }
 
-export interface CreatorSignInInput {
-  /** @minLength 1 */
-  name: string;
-  /** @minLength 3 */
-  email: string;
+export interface CreatorCodeRequest {
+  /**
+     * @minLength 8
+     * @maxLength 20
+     */
+  phone: string;
 }
 
-export interface ReviewerSession {
-  authenticated: boolean;
-  /** @nullable */
-  name: string | null;
-  /** @nullable */
-  email: string | null;
+export type CreatorCodeInstructionsDemoCode = typeof CreatorCodeInstructionsDemoCode[keyof typeof CreatorCodeInstructionsDemoCode];
+
+
+export const CreatorCodeInstructionsDemoCode = {
+  NUMBER_123456: '123456',
+} as const;
+
+export interface CreatorCodeInstructions {
+  message: string;
+  demoCode: CreatorCodeInstructionsDemoCode;
 }
 
-export interface ReviewerSignInInput {
-  /** @minLength 1 */
-  name: string;
-  /** @minLength 3 */
-  email: string;
-  /** @minLength 1 */
-  accessCode: string;
+export interface CreatorCodeVerification {
+  /**
+     * @minLength 8
+     * @maxLength 20
+     */
+  phone: string;
+  /** @pattern ^\d{6}$ */
+  code: string;
 }
 
 export interface MemorialCause {
@@ -52,12 +58,54 @@ export interface MemorialCause {
   url: string;
 }
 
+export interface LaunchGoodCampaign {
+  id: string;
+  name: string;
+  url: string;
+  /** @nullable */
+  imageUrl: string | null;
+  /** @nullable */
+  country: string | null;
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  tagline: string | null;
+}
+
+export interface LaunchGoodCampaignDetails {
+  /**
+     * @maxLength 255
+     * @nullable
+     */
+  tagline: string | null;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  description: string | null;
+  descriptionTruncated: boolean;
+}
+
+export interface LaunchGoodCampaignSearchResult {
+  /** @maxItems 12 */
+  campaigns: LaunchGoodCampaign[];
+}
+
 export type MemorialPronoun = typeof MemorialPronoun[keyof typeof MemorialPronoun];
 
 
 export const MemorialPronoun = {
   male: 'male',
   female: 'female',
+} as const;
+
+export type MemorialMode = typeof MemorialMode[keyof typeof MemorialMode];
+
+
+export const MemorialMode = {
+  funeral: 'funeral',
+  memorial: 'memorial',
 } as const;
 
 export type MemorialStatus = typeof MemorialStatus[keyof typeof MemorialStatus];
@@ -75,6 +123,7 @@ export interface Memorial {
   slug: string;
   fullName: string;
   pronoun: MemorialPronoun;
+  mode: MemorialMode;
   /** @nullable */
   birthYear: number | null;
   /** @nullable */
@@ -83,6 +132,20 @@ export interface Memorial {
   birthDate: string | null;
   /** @nullable */
   passingDate: string | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$
+     */
+  janazahAt: string | null;
+  /** @nullable */
+  janazahLocationName: string | null;
+  /** @nullable */
+  janazahMapUrl: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  extraJanazahNotes: string | null;
   /** @nullable */
   relationship: string | null;
   /** @nullable */
@@ -98,7 +161,6 @@ export interface Memorial {
   /** @nullable */
   reviewNote: string | null;
   creatorName: string;
-  creatorEmail: string;
   duaCount: number;
   duasThisWeek: number;
   createdAt: string;
@@ -126,6 +188,20 @@ export interface MemorialInput {
   birthDate?: string | null;
   /** @nullable */
   passingDate?: string | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$
+     */
+  janazahAt?: string | null;
+  /** @nullable */
+  janazahLocationName?: string | null;
+  /** @nullable */
+  janazahMapUrl?: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  extraJanazahNotes?: string | null;
   /** @nullable */
   relationship?: string | null;
   /** @nullable */
@@ -158,6 +234,20 @@ export interface MemorialUpdate {
   birthDate?: string | null;
   /** @nullable */
   passingDate?: string | null;
+  /**
+     * @nullable
+     * @pattern ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$
+     */
+  janazahAt?: string | null;
+  /** @nullable */
+  janazahLocationName?: string | null;
+  /** @nullable */
+  janazahMapUrl?: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  extraJanazahNotes?: string | null;
   /** @nullable */
   relationship?: string | null;
   /** @nullable */
@@ -171,9 +261,46 @@ export interface MemorialUpdate {
   causes?: MemorialCause[];
 }
 
+/**
+ * Where the dua was made. Defaults to page.
+ */
+export type MakeDuaInputSource = typeof MakeDuaInputSource[keyof typeof MakeDuaInputSource];
+
+
+export const MakeDuaInputSource = {
+  page: 'page',
+  nearby: 'nearby',
+} as const;
+
 export interface MakeDuaInput {
   /** @minLength 1 */
   deviceId: string;
+  /** Where the dua was made. Defaults to page. */
+  source?: MakeDuaInputSource;
+}
+
+export type TrackEventInputName = typeof TrackEventInputName[keyof typeof TrackEventInputName];
+
+
+export const TrackEventInputName = {
+  page_started: 'page_started',
+  share_tapped: 'share_tapped',
+  page_viewed: 'page_viewed',
+  dua_started: 'dua_started',
+  nearby_opened: 'nearby_opened',
+  cause_clicked: 'cause_clicked',
+  expenses_clicked: 'expenses_clicked',
+  notification_read: 'notification_read',
+} as const;
+
+export interface TrackEventInput {
+  name: TrackEventInputName;
+  /** @nullable */
+  memorialId?: number | null;
+  /** @nullable */
+  deviceId?: string | null;
+  /** @nullable */
+  source?: string | null;
 }
 
 export interface MakeDuaResult {
@@ -204,6 +331,56 @@ export interface DuaActivityItem {
   lastDuaAt: string | null;
 }
 
+export type NotificationItemMemorialPronoun = typeof NotificationItemMemorialPronoun[keyof typeof NotificationItemMemorialPronoun];
+
+
+export const NotificationItemMemorialPronoun = {
+  male: 'male',
+  female: 'female',
+} as const;
+
+/**
+ * dua_live is one dua; dua_summary counts a page's duas for one day.
+ */
+export type NotificationItemType = typeof NotificationItemType[keyof typeof NotificationItemType];
+
+
+export const NotificationItemType = {
+  dua_live: 'dua_live',
+  dua_summary: 'dua_summary',
+} as const;
+
+export interface NotificationItem {
+  id: number;
+  memorialId: number;
+  memorialName: string;
+  memorialPronoun: NotificationItemMemorialPronoun;
+  /** dua_live is one dua; dua_summary counts a page's duas for one day. */
+  type: NotificationItemType;
+  count: number;
+  /**
+     * Where the latest dua was made (page | nearby).
+     * @nullable
+     */
+  source: string | null;
+  /** Time of the latest dua this notification covers. */
+  at: string;
+  read: boolean;
+}
+
+export interface NotificationFeed {
+  unreadCount: number;
+  items: NotificationItem[];
+}
+
+export interface MarkNotificationsReadInput {
+  ids?: number[];
+}
+
+export interface NotificationReadResult {
+  unreadCount: number;
+}
+
 export interface CreatorSummary {
   totalPages: number;
   publishedCount: number;
@@ -213,20 +390,6 @@ export interface CreatorSummary {
   totalDuasAcrossPages: number;
   duasThisWeekAcrossPages: number;
   recentActivity: DuaActivityItem[];
-}
-
-export type ModerationDecisionInputDecision = typeof ModerationDecisionInputDecision[keyof typeof ModerationDecisionInputDecision];
-
-
-export const ModerationDecisionInputDecision = {
-  approve: 'approve',
-  request_changes: 'request_changes',
-} as const;
-
-export interface ModerationDecisionInput {
-  decision: ModerationDecisionInputDecision;
-  /** @nullable */
-  reviewNote?: string | null;
 }
 
 export interface UploadUrlRequest {
@@ -249,22 +412,11 @@ export type ListPublishedMemorialsParams = {
   search?: string;
 };
 
-export type GetRandomMemorialParams = {
-  /** Optional memorial ID to exclude when browsing the next random memorial */
-  excludeId?: number;
+export type SearchLaunchGoodCampaignsParams = {
+  /**
+   * @minLength 2
+   * @maxLength 120
+   */
+  q: string;
 };
-
-export type ListModerationQueueParams = {
-  status?: ListModerationQueueStatus;
-};
-
-export type ListModerationQueueStatus = typeof ListModerationQueueStatus[keyof typeof ListModerationQueueStatus];
-
-
-export const ListModerationQueueStatus = {
-  pending: 'pending',
-  changes_requested: 'changes_requested',
-  published: 'published',
-  all: 'all',
-} as const;
 

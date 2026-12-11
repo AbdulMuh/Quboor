@@ -1,43 +1,37 @@
-import { useMemo, useState } from "react";
-import { Link, useLocation, useParams } from "wouter";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useParams } from "wouter";
 import { ArrowLeft } from "lucide-react";
 import {
   useGetMemorial,
   getGetMemorialQueryKey,
   useGetDuaStatus,
   getGetDuaStatusQueryKey,
-  getRandomMemorial,
 } from "@workspace/api-client-react";
 import { MemorialView } from "@/components/memorial-view";
 import { DuaOverlay } from "@/components/dua-overlay";
+import { SharePanel } from "@/components/share-panel";
+import { ModeSwitchControl } from "@/components/mode-switch-control";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useToast } from "@/hooks/use-toast";
 import { getDeviceId } from "@/lib/quboor";
+import { track } from "@/lib/track";
 
 export default function MemorialPage() {
   const params = useParams<{ id: string }>();
   const id = Number(params.id);
-  const [, navigate] = useLocation();
-  const { toast } = useToast();
   const deviceId = useMemo(() => getDeviceId(), []);
   const [open, setOpen] = useState(false);
-  const [finding, setFinding] = useState(false);
 
   const memorial = useGetMemorial(id, { query: { enabled: !!id, queryKey: getGetMemorialQueryKey(id) } });
   const status = useGetDuaStatus(id, deviceId, { query: { enabled: !!id, queryKey: getGetDuaStatusQueryKey(id, deviceId) } });
 
-  const another = async () => {
-    setFinding(true);
-    try {
-      const m = await getRandomMemorial({ excludeId: id });
-      navigate(`/memorial/${m.id}`);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } catch {
-      toast({ title: "This is the only one for now", description: "As more families share, you'll find others here." });
-    } finally {
-      setFinding(false);
+  const viewed = useRef<number | null>(null);
+  useEffect(() => {
+    const loadedId = memorial.data?.id;
+    if (loadedId && viewed.current !== loadedId) {
+      viewed.current = loadedId;
+      track("page_viewed", { memorialId: loadedId });
     }
-  };
+  }, [memorial.data?.id]);
 
   return (
     <div className="relative min-h-[80dvh] overflow-hidden">
@@ -68,11 +62,19 @@ export default function MemorialPage() {
         <div key={id}>
           <MemorialView
             m={memorial.data}
+            memorialId={memorial.data.id}
             onDua={() => setOpen(true)}
-            onAnother={another}
-            anotherPending={finding}
             prayedToday={status.data?.prayedToday}
           />
+          <ModeSwitchControl id={id} mode={memorial.data.mode} />
+          <div className="mx-auto max-w-3xl px-5 pb-12">
+            <SharePanel
+              id={id}
+              name={memorial.data.fullName}
+              janazah={memorial.data.mode === "funeral" ? { at: memorial.data.janazahAt, location: memorial.data.janazahLocationName } : null}
+              version={`${memorial.data.mode}:${String(memorial.data.updatedAt)}`}
+            />
+          </div>
           <DuaOverlay open={open} onClose={() => setOpen(false)} memorial={memorial.data} />
         </div>
       )}

@@ -11,5 +11,5 @@ export interface CreatorSession {
   /** @nullable */
   name: string | null;
   /** @nullable */
-  email: string | null;
+  phoneLast4: string | null;
 }

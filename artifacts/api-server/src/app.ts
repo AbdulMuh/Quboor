@@ -4,8 +4,11 @@ import cookieParser from "cookie-parser";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { getSessionSecret } from "./lib/session";
 
 const app: Express = express();
+// Behind Replit's proxy: use the real client IP for rate limiting.
+app.set("trust proxy", 1);
 
 app.use(
   pinoHttp({
@@ -27,8 +30,8 @@ app.use(
   }),
 );
 app.use(cors({ origin: true, credentials: true }));
-app.use(cookieParser());
-app.use(express.json());
+app.use(cookieParser(getSessionSecret()));
+app.use(express.json({ limit: "100kb" }));
 app.use(express.urlencoded({ extended: true }));
 
 app.use("/api", router);
