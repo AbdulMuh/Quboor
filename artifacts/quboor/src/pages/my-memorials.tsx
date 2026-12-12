@@ -86,9 +86,7 @@ function Dashboard({ name }: { name: string }) {
 
   const s = summary.data;
   const metrics = [
-    { k: "Duas this week", v: s?.duasThisWeekAcrossPages, big: true },
-    { k: "Duas all time", v: s?.totalDuasAcrossPages },
-    { k: "Live pages", v: s?.publishedCount },
+    { k: "Live pages", v: s?.publishedCount, big: true },
     { k: "In review", v: s?.pendingCount },
     { k: "Drafts", v: s?.draftCount },
   ];
@@ -110,9 +108,9 @@ function Dashboard({ name }: { name: string }) {
         </div>
       </div>
 
-      <div className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-3xl border border-border bg-border md:grid-cols-5">
+      <div className="mt-10 grid grid-cols-3 gap-px overflow-hidden rounded-3xl border border-border bg-border">
         {metrics.map((m) => (
-          <div key={m.k} className={cn("bg-card p-5", m.big && "col-span-2 md:col-span-1 dusk text-[hsl(38_45%_92%)]")}>
+          <div key={m.k} className={cn("bg-card p-5", m.big && "dusk text-[hsl(38_45%_92%)]")}>
             {summary.isLoading ? <Skeleton className="h-9 w-16 bg-muted" /> : <p className="font-display text-4xl" data-testid={`text-metric-${m.k.replace(/\s/g, "-").toLowerCase()}`}>{fmt(m.v)}</p>}
             <p className={cn("mt-1 text-xs", m.big ? "text-white/60" : "text-muted-foreground")}>{m.k}</p>
           </div>
@@ -129,22 +127,6 @@ function Dashboard({ name }: { name: string }) {
           )}
         </div>
       </section>
-
-      {s && s.recentActivity.length > 0 && (
-        <section className="mt-12">
-          <p className="star-rule w-52 text-[11px] uppercase tracking-[0.3em]">This week's duas</p>
-          <ul className="mt-5 space-y-3">
-            {s.recentActivity.map((a) => (
-              <li key={a.memorialId} className="flex items-baseline justify-between gap-4 border-b border-border/70 pb-3" data-testid={`row-digest-${a.memorialId}`}>
-                <p className="font-display text-xl">
-                  <span className="text-accent">{fmt(a.countThisWeek)}</span> {a.countThisWeek === 1 ? "person" : "people"} made dua for <span className="text-primary">{a.memorialName}</span> this week
-                </p>
-                <span className="shrink-0 text-xs text-muted-foreground">{fmt(a.totalCount)} total</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       <section className="mt-14">
         <h2 className="font-display text-3xl text-primary">Your pages</h2>
@@ -173,7 +155,7 @@ function Dashboard({ name }: { name: string }) {
                       <p className="font-display text-2xl text-primary">{m.fullName || "Untitled memorial"}</p>
                       <span className={cn("rounded-full px-2.5 py-0.5 text-xs", STATUS[m.status].cls)} data-testid={`status-mine-${m.id}`}>{STATUS[m.status].label}</span>
                     </div>
-                    <p className="text-sm text-muted-foreground">{lifespan(m) || "Dates not set"} · {fmt(m.duaCount)} duas · {fmt(m.duasThisWeek)} this week</p>
+                    <p className="text-sm text-muted-foreground">{lifespan(m) || "Dates not set"}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {m.status === "draft" && (

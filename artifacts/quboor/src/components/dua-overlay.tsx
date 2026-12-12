@@ -10,7 +10,7 @@ import {
   type Memorial,
   type MakeDuaResult,
 } from "@workspace/api-client-react";
-import { DUA, fmt, getDeviceId, him, his } from "@/lib/quboor";
+import { DUA, getDeviceId, him, his } from "@/lib/quboor";
 import { track } from "@/lib/track";
 
 function isLaunchGood(url: string): boolean {
@@ -145,15 +145,12 @@ export function DuaOverlay({ open, onClose, memorial }: Props) {
                   </div>
                   <h2 className="mt-8 font-display text-5xl">Ameen.</h2>
                   {result.counted ? (
-                    <>
-                      <p className="mx-auto mt-5 max-w-md text-white/85">
-                        Your dua for {first} has been counted. {memorial.creatorName ? `${memorial.creatorName.split(" ")[0]} and the family` : "The family"} will see it in their dua summary.
-                      </p>
-                      <p className="mt-6 text-sm tracking-wide text-[hsl(33_82%_66%)]">{fmt(result.duaCount)} duas made for {him(memorial.pronoun)}</p>
-                    </>
+                    <p className="mx-auto mt-5 max-w-md text-white/85">
+                      May Allah accept your dua for {first}. {memorial.creatorName ? `${memorial.creatorName.split(" ")[0]} and the family` : "The family"} will know someone prayed for {him(memorial.pronoun)}.
+                    </p>
                   ) : (
                     <p className="mx-auto mt-5 max-w-md text-white/85">
-                      You have already added to {his(memorial.pronoun)} count today, so this one isn't tallied — but it is no less heard. Return tomorrow to add to it again.
+                      May Allah accept your dua for {first}.
                     </p>
                   )}
                   {causes.length > 0 && (

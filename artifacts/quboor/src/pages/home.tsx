@@ -50,12 +50,8 @@ export default function Home() {
           </motion.div>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5, duration: 1 }} className="flex items-end gap-10 md:flex-col md:items-start md:justify-end md:gap-8 md:border-l md:border-white/15 md:pl-10">
             <div>
-              <p className="font-display text-5xl md:text-6xl" data-testid="text-total-duas">{stats.isLoading ? "…" : fmt(stats.data?.totalDuasMade)}</p>
-              <p className="mt-1 text-sm text-white/60">duas made, together</p>
-            </div>
-            <div>
-              <p className="font-display text-3xl md:text-4xl" data-testid="text-published-count">{stats.isLoading ? "…" : fmt(stats.data?.publishedMemorials)}</p>
-              <p className="mt-1 text-sm text-white/60">souls remembered{stats.data?.duasToday ? ` · ${fmt(stats.data.duasToday)} duas today` : ""}</p>
+              <p className="font-display text-5xl md:text-6xl" data-testid="text-published-count">{stats.isLoading ? "…" : fmt(stats.data?.publishedMemorials)}</p>
+              <p className="mt-1 text-sm text-white/60">souls remembered</p>
             </div>
           </motion.div>
         </div>
@@ -102,7 +98,6 @@ export default function Home() {
                   <Link href={`/memorial/${m.id}`} data-testid={`card-memorial-${m.id}`} className="group flex flex-col items-center text-center">
                     <div className="arch relative grid h-52 w-full max-w-[200px] place-items-center border border-border bg-card transition-all duration-500 group-hover:-translate-y-1 group-hover:border-accent/60 group-hover:shadow-[0_20px_40px_-24px_hsl(222_42%_22%/.5)]">
                       <Portrait url={m.photoUrl} name={m.fullName} x={m.photoCropX} y={m.photoCropY} zoom={m.photoZoom} className="h-28 w-28 text-sm md:h-32 md:w-32" />
-                      <span className="absolute bottom-3 text-[11px] text-muted-foreground">{fmt(m.duaCount)} duas</span>
                     </div>
                     <p className="mt-4 font-display text-xl leading-tight text-primary">{m.fullName}</p>
                     <p className="mt-1 text-xs tracking-[0.2em] text-muted-foreground">{lifespan(m)}</p>

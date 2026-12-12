@@ -3,7 +3,7 @@ import { ArrowUpRight, CalendarDays, MapPin } from "lucide-react";
 import { motion } from "framer-motion";
 import { Portrait } from "@/components/portrait";
 import { cn } from "@/lib/utils";
-import { fmt, formatJanazah, him, his, lifespan } from "@/lib/quboor";
+import { formatJanazah, him, his, lifespan } from "@/lib/quboor";
 import { track } from "@/lib/track";
 
 type ViewData = Pick<
@@ -102,10 +102,6 @@ export function MemorialView({ m, memorialId, compact, onDua, prayedToday, previ
           <span className="absolute inset-0 translate-y-full bg-[radial-gradient(circle_at_50%_100%,hsl(33_82%_55%/.45),transparent_70%)] transition-transform duration-700 group-hover:translate-y-0" />
           <span className="relative font-display text-xl">{prayedToday ? `Make dua for ${him(m.pronoun)} again` : `Make dua for ${him(m.pronoun)}`}</span>
         </button>
-        <p className="mt-4 text-sm text-muted-foreground" data-testid="text-dua-count">
-          <span className="font-semibold text-foreground">{fmt(m.duaCount)}</span> {m.duaCount === 1 ? "dua" : "duas"} made
-          {prayedToday && <span className="text-accent"> · including yours today</span>}
-        </p>
       </motion.div>
 
       {causesVisible && (
