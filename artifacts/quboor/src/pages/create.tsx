@@ -398,7 +398,7 @@ export default function CreatePage() {
                 </StepFrame>
               )}
 
-              {effectiveStep === 5 && <PreviewStep form={form} />}
+              {effectiveStep === 5 && <PreviewStep form={form} pageMode={memorial.data?.mode ?? "funeral"} />}
 
               {effectiveStep === 6 && status === "published" ? (
                 <div className="flex flex-col items-center py-10 text-center" data-testid="status-published">
@@ -555,12 +555,12 @@ function PhotoStep({ form, set }: { form: Form; set: <K extends keyof Form>(k: K
   );
 }
 
-function PreviewStep({ form }: { form: Form }) {
+function PreviewStep({ form, pageMode }: { form: Form; pageMode: Memorial["mode"] }) {
   const [mode, setMode] = useState<"phone" | "web">("phone");
   const p = toPayload(form);
   const hasCauses = (p.causes ?? []).length > 0;
   const m = {
-    fullName: p.fullName ?? "", pronoun: form.pronoun, mode: "funeral" as const, birthYear: p.birthYear ?? null, passingYear: p.passingYear ?? null,
+    fullName: p.fullName ?? "", pronoun: form.pronoun, mode: pageMode, birthYear: p.birthYear ?? null, passingYear: p.passingYear ?? null,
     birthDate: p.birthDate ?? null, passingDate: p.passingDate ?? null, relationship: p.relationship ?? null, tribute: p.tribute ?? null,
     janazahAt: p.janazahAt ?? null, janazahLocationName: p.janazahLocationName ?? null,
     janazahMapUrl: p.janazahMapUrl ?? null, extraJanazahNotes: p.extraJanazahNotes ?? null,
@@ -569,9 +569,13 @@ function PreviewStep({ form }: { form: Form }) {
   return (
     <StepFrame
       title="As visitors will see it"
-      sub={hasCauses
-        ? "This shows the page’s Funeral mode. Added causes appear on the same link after you switch to Memorial mode."
-        : "You can add causes later from My Memorials. They appear on the same link after you switch to Memorial mode."}
+      sub={pageMode === "memorial"
+        ? hasCauses
+          ? "This shows the page’s Memorial mode, including its causes."
+          : "You can add causes later from My Memorials. They will appear on this page."
+        : hasCauses
+          ? "This shows the page’s Funeral mode. Added causes appear on the same link after you switch to Memorial mode."
+          : "You can add causes later from My Memorials. They appear on the same link after you switch to Memorial mode."}
     >
       <div className="mb-6 inline-flex rounded-full border border-border bg-card p-1">
         {([["phone", Smartphone, "Phone"], ["web", Monitor, "Web"]] as const).map(([k, Icon, l]) => (
