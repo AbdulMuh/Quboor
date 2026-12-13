@@ -1,4 +1,7 @@
 import { Router, type IRouter, type Request } from "express";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { and, eq } from "drizzle-orm";
 import QRCode from "qrcode";
 import { db, memorialsTable } from "@workspace/db";
@@ -8,6 +11,7 @@ import {
   GetMemorialSharePageParams,
 } from "@workspace/api-zod";
 import { renderSvgToPng } from "../lib/shareCardPng";
+import { ObjectStorageService } from "../lib/objectStorage";
 
 const router: IRouter = Router();
 
@@ -103,24 +107,80 @@ function layoutName(name: string): { size: number; lines: string[] } {
 type MemorialRow = NonNullable<Awaited<ReturnType<typeof findPublishedMemorial>>>;
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const objectStorage = new ObjectStorageService();
 
 /**
  * The PNG renderer cannot fetch URLs, so the photo is inlined as a data URI.
- * Same-origin only (the caller already checks), short timeout, size-capped.
- * Any failure falls back to the initials.
+ * Only uploaded objects and the bundled demo portraits are read.
  */
 async function photoDataUri(url: string): Promise<string | null> {
+  const signal = AbortSignal.timeout(3000);
+  return Promise.race([
+    readPhotoDataUri(url, signal),
+    new Promise<null>((resolve) => signal.addEventListener("abort", () => resolve(null), { once: true })),
+  ]);
+}
+
+async function readPhotoDataUri(url: string, signal: AbortSignal): Promise<string | null> {
   try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(3000) });
-    if (!response.ok) return null;
-    const type = (response.headers.get("content-type") ?? "").split(";")[0].trim();
+    const upload = /^\/api\/storage\/objects\/uploads\/([a-f0-9-]+)$/i.exec(url);
+    const demo = /^\/images\/(memorial-(?:amina|yusuf|khadija|tariq)\.jpg)$/.exec(url);
+    let bytes: Buffer;
+    let type: string;
+    if (upload && process.env.PRIVATE_OBJECT_DIR) {
+      const file = await objectStorage.getObjectEntityFile(`/objects/uploads/${upload[1]}`);
+      if (signal.aborted) return null;
+      const response = await objectStorage.downloadObject(file);
+      if (signal.aborted) {
+        await response.body?.cancel();
+        return null;
+      }
+      type = (response.headers.get("content-type") ?? "").split(";")[0].trim();
+      const reader = response.body?.getReader();
+      if (!reader) return null;
+      const cancel = () => { void reader.cancel().catch(() => {}); };
+      signal.addEventListener("abort", cancel, { once: true });
+      const chunks: Buffer[] = [];
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(Buffer.from(value));
+        }
+      } finally {
+        signal.removeEventListener("abort", cancel);
+        reader.releaseLock();
+      }
+      if (signal.aborted) return null;
+      bytes = Buffer.concat(chunks);
+    } else if (upload) {
+      bytes = await readFile(path.resolve(process.cwd(), "uploads", upload[1]), { signal });
+      type = photoType(bytes);
+    } else if (demo) {
+      const here = path.dirname(fileURLToPath(import.meta.url));
+      const candidates = [
+        path.resolve(here, "../../quboor/public/images", demo[1]),
+        path.resolve(here, "../../../quboor/public/images", demo[1]),
+      ];
+      bytes = await readFile(candidates[0], { signal }).catch(() => readFile(candidates[1], { signal }));
+      type = "image/jpeg";
+    } else {
+      return null;
+    }
     if (!/^image\/(jpeg|png|webp|gif)$/.test(type)) return null;
-    const bytes = Buffer.from(await response.arrayBuffer());
     if (bytes.length === 0 || bytes.length > MAX_PHOTO_BYTES) return null;
     return `data:${type};base64,${bytes.toString("base64")}`;
   } catch {
     return null;
   }
+}
+
+function photoType(bytes: Buffer): string {
+  if (bytes.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) return "image/jpeg";
+  if (bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "image/png";
+  if (bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP") return "image/webp";
+  if (["GIF87a", "GIF89a"].includes(bytes.toString("ascii", 0, 6))) return "image/gif";
+  return "";
 }
 
 async function shareCardSvg(
@@ -151,19 +211,13 @@ async function shareCardSvg(
   const viewBox = qrSvg.match(/viewBox="([^"]+)"/)?.[1] ?? "0 0 33 33";
   const qrContents = qrSvg.replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
   const qr = `<svg x="860" y="178" width="240" height="240" viewBox="${viewBox}">${qrContents}</svg>`;
-  const origin = requestOrigin(req);
   let portrait = "";
   if (row.photoUrl) {
-    try {
-      const photo = new URL(row.photoUrl, origin);
-      if (photo.origin === origin) {
-        const href = opts.inlinePhoto ? await photoDataUri(photo.toString()) : photo.toString();
-        if (href) {
-          portrait = `<image href="${escapeHtml(href)}" x="100" y="188" width="260" height="260" preserveAspectRatio="xMidYMid slice" clip-path="url(#portrait-clip)"/>`;
-        }
-      }
-    } catch {
-      portrait = "";
+    const allowed = /^\/api\/storage\/objects\/uploads\/[a-f0-9-]+$/i.test(row.photoUrl)
+      || /^\/images\/memorial-(?:amina|yusuf|khadija|tariq)\.jpg$/.test(row.photoUrl);
+    const href = allowed ? (opts.inlinePhoto ? await photoDataUri(row.photoUrl) : row.photoUrl) : null;
+    if (href) {
+      portrait = `<image href="${escapeHtml(href)}" x="100" y="188" width="260" height="260" preserveAspectRatio="xMidYMid slice" clip-path="url(#portrait-clip)"/>`;
     }
   }
 
