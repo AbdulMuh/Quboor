@@ -130,8 +130,9 @@ Caveats:
 
 ## End-to-end tests (Playwright)
 
-The safety net for two people changing things at once. `e2e/` is its own workspace package; CI runs it on every PR
-(`.github/workflows/e2e.yml`: typecheck, then the suite against a throwaway Postgres). **Don't merge a red PR.**
+The safety net for two people changing things at once. `e2e/` is its own workspace package. **CI is paused:**
+`.github/workflows/e2e.yml` only runs when triggered by hand (its PR triggers are commented out until its GitHub failures
+are fixed), so **run `pnpm run e2e` locally before opening a PR.**
 
 - **Run:** `pnpm run e2e` (about 2 min). It starts its own API (port 8091) and web app (5191), so it doesn't clash with
   your dev servers, and uses its own database, **`<your DATABASE_URL db>_e2e`**, which it resets (schema push + seed) every run.
