@@ -85,6 +85,7 @@ hackathon's available tools. Treat it as on the demo path.
 | Push schema (dev DB only) | `pnpm --filter @workspace/db run push` |
 | **Reset to the demo state** (wipes all tables) | `pnpm run seed` |
 | Regenerate client + validators | `pnpm --filter @workspace/api-spec run codegen` |
+| **End-to-end tests** (do before opening a PR) | `pnpm run e2e` |
 
 `push`, `start` and `seed` read the repo-root `.env` when present; a `DATABASE_URL` already in the shell always wins.
 The API also seeds automatically on startup **if the memorials table is empty**.
@@ -121,6 +122,29 @@ Caveats:
   rollup, lightningcss and tailwind oxide (Replit is Linux-only), so a fresh install can't build the web app. Typecheck still works.
 - Photo uploads need Replit object storage: they fail locally. Pages without photos are fine.
 - WhatsApp/link previews need a public URL: test them on the deployed app.
+
+## End-to-end tests (Playwright)
+
+The safety net for two people changing things at once. `e2e/` is its own workspace package; CI runs it on every PR
+(`.github/workflows/e2e.yml`: typecheck, then the suite against a throwaway Postgres). **Don't merge a red PR.**
+
+- **Run:** `pnpm run e2e` (about 2 min). It starts its own API (port 8091) and web app (5191), so it doesn't clash with
+  your dev servers, and uses its own database, **`<your DATABASE_URL db>_e2e`**, which it resets (schema push + seed) every run.
+  Your dev data is never touched; the setup refuses to reset a database whose name lacks `e2e`.
+- **One-time setup on a Mac:** `pnpm --filter @workspace/e2e run install-browsers`, and create the database once if your
+  DB user can't: `psql -d postgres -c 'create database quboor_e2e owner quboor'`.
+- **Debug:** `pnpm --filter @workspace/e2e run test:ui`, or open `e2e/test-results/*/trace.zip` with `pnpm --filter @workspace/e2e exec playwright show-trace <file>`.
+  In CI, download the `playwright-report` artifact from the failed run.
+- **Projects:** `android` (Pixel 7, Chromium) runs everything; `iphone` (WebKit) runs only tests tagged `@ios`.
+- LaunchGood is **mocked** in the browser (`mockLaunchGood`); tests never call the real API. Sign-in is rate limited per IP,
+  so each browser context gets its own fake client IP (`uniqueClientIp`).
+- **What's covered:** create (signed out) → LaunchGood cause → sign in at Publish → share card; required fields; share
+  card PNG size + OG tags; funeral page + Directions (Google/Apple); mode switch on the same link; server access control
+  (stranger/anon get 404, no phone numbers returned); dua loop + give after Ameen; one dua per device/day; family bell gets
+  a visitor's dua; notifications private; no public dua count; no sideways scrolling at 390px.
+- **Placeholders (`test.fixme`):** home page has no browse/counts (remove `.fixme` once `home.tsx` is updated), and Nearby.
+- **When you change a flow, update its test in the same PR.** Target `data-testid`s, not text or CSS. New demo-path
+  features get a test before the feature freeze.
 
 ## Naming: plan vs. repo
 
@@ -202,6 +226,7 @@ Change the schema and the OpenAPI spec first, in one small PR, then build agains
 - Do not change the schema, API contract or design tokens unless the human says it has been agreed.
 - Contract workflow: edit `openapi.yaml` → codegen → implement the route → use the generated hook. Never `fetch` an API route by hand (the signed-URL photo upload in `create.tsx` and the share-card image fetch are fine).
 - Seed data: `artifacts/api-server/src/lib/seed.ts`, all fictional. Reset with `pnpm run seed`.
+- Run `pnpm run e2e` before opening a PR; CI blocks on it. Keep `data-testid`s stable (tests depend on them).
 - Handle empty, loading and error states. The demo must never show a blank screen.
 - Arabic / right-to-left text must render correctly (test long names too).
 - Never push schema to production unless explicitly asked. Never commit `.env`.
