@@ -28,7 +28,8 @@ Context: hackathon, deadline **Sunday**. Two engineers. Optimise for a flawless 
 ## The tight-window rules
 
 1. **The demo path is the product.** Anything not on the 4-minute path (below) is optional until the path runs end to end on the deployed app.
-2. **Required setup fields are only:** name, janazah date and time, location. Everything else is optional.
+2. **Required setup fields are only:** name and janazah location. Janazah date/time is optional (families often publish
+   before it is set; the page says "Time to be confirmed"). Everything else is optional.
 3. **Sign-in comes last.** The draft lives in the browser (localStorage) until the creator taps Publish; then phone + 6-digit code. Demo code is fixed (`123456`) so it never depends on SMS.
 4. **Fake what you can.** No review gate (pages publish immediately), cemetery data is seeded, notifications are in-app, giving is a link-out.
 5. **Hard gates:** Fri night full path runs on two phones; **Sat night feature freeze**, path runs 3× in a row, backup video recorded; Sunday = bug fixes, rehearsal, slides, submit with a buffer.
@@ -150,7 +151,7 @@ Not in the model (cut for the hackathon): users, memorial managers, manager invi
 Legend: ✅ built · 🟡 partly · ⬜ not built.
 
 - Auth: ✅ `POST /api/auth/request-code`, ✅ `POST /api/auth/verify-code` (rate limited), ✅ `GET /api/session`, ✅ `DELETE /api/session`
-- Memorials: ✅ `POST /api/memorials` (signed-in; called at Publish), ✅ `PATCH /api/memorials/:id` (owner), ✅ `POST /api/memorials/:id/submit` (owner; publishes immediately; needs name, janazah time, location), ✅ `POST /api/memorials/:id/switch-mode` (owner; one way, funeral → memorial), ✅ `DELETE /api/memorials/:id` (owner)
+- Memorials: ✅ `POST /api/memorials` (signed-in; called at Publish), ✅ `PATCH /api/memorials/:id` (owner), ✅ `POST /api/memorials/:id/submit` (owner; publishes immediately; needs name + janazah location; time optional), ✅ `POST /api/memorials/:id/switch-mode` (owner; one way, funeral → memorial), ✅ `DELETE /api/memorials/:id` (owner)
 - Public: 🟡 `GET /api/memorials?search=` and `GET /api/memorials/stats` exist but **must not be used by the UI** (no public browse or counts; keep for Nearby/admin or remove), ✅ `GET /api/memorials/:id` (unpublished → 404 unless owner)
 - Dua: ✅ `POST /api/memorials/:id/dua` (body: deviceId, source `page`|`nearby`; one per device/page/day; rate limited; published only), ✅ `GET /api/memorials/:id/dua-status/:deviceId`
 - Creator: ✅ `GET /api/creator/memorials`, ✅ `GET /api/creator/summary`
@@ -170,6 +171,7 @@ Legend: ✅ built · 🟡 partly · ⬜ not built.
 - **Funeral → Memorial:** manual, owner only, one way, same link. Funeral details hide; causes show.
 - **Access control (server-enforced):** only the owner edits, publishes, switches, deletes or sees an unpublished page. Everyone else gets 404. Never rely on the UI hiding a button.
 - **Sharing (culturally central):** the **card image with its QR code** is what families forward on WhatsApp, not just a link. "Share card" (`components/share-panel.tsx`) attaches the PNG (`/api/share/:id/card.png`) through the Web Share API with the message and link as its caption; the PNG is fetched when the panel mounts because iOS only opens the share sheet directly from a tap. Where files can't be shared (desktop, or `http` during LAN testing), it saves the card and opens WhatsApp (`wa.me`) with the message. Funeral messages carry the janazah time and place. Keep the card the primary action.
+- **Directions:** the janazah location shows a "Directions" button: Apple Maps on iPhone/iPad, Google Maps elsewhere (`directionsUrl()` in `lib/quboor.ts`, both https). A family-supplied map link still shows beside it.
 - **Links:** every external link (causes, map) must be `http(s)`; open in a new tab with `rel="noopener noreferrer"`.
 - **Privacy:** phone numbers are never stored or returned (digest only). Burial place is public only with Nearby opt-in. Pages are reachable by link/QR (and Nearby, if opted in) only; there is no public list.
 
@@ -302,6 +304,17 @@ publish → share page/card → dua (nearby) → one-per-day → switch mode →
   Principles: always optional (never required to visit or make dua), explicit consent and one-tap unsubscribe, the family
   can turn it off for their page, calm wording with no guilt or streaks. Needs a real messaging channel (WhatsApp Business /
   SMS / email / push) and storing a contact for subscribers, so it needs a privacy review first. Not for the MVP; one line on the roadmap slide.
+
+- **Subscribe also covers schedule changes:** a janazah time set or moved later, a burial time, or a later memorial
+  service (e.g. a gathering or Quran khatm). Needs a "service/event" concept on the page (time + place), not just janazah.
+- **Featured burial/funeral campaign.** Let the family mark one LaunchGood campaign (e.g. the deceased's burial or funeral
+  costs) as featured: shown front and center on the page (in Funeral mode too), linked out. Needs a `featured` flag on a
+  cause (contract change) or "first cause is featured".
+- **Google Places for janazah and burial locations.** Autocomplete the masjid and the cemetery (server-side, API key in
+  secrets), storing place id + coordinates for exact directions and for Nearby. Needs a Google key and probably a dependency.
+- **Janazah time relative to prayer times** ("after Dhuhr", "after Jumu'ah"). Most janazahs are announced this way.
+  Idea that stays simple: a toggle between "exact time" and "after [prayer] on [date]", stored as text and shown as-is;
+  optionally resolve to a clock time from the masjid's coordinates with a prayer-times calculation. Avoid a clunky picker.
 
 ## Out of scope for the MVP
 

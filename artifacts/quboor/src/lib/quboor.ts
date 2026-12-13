@@ -68,6 +68,25 @@ export function formatJanazah(value?: string | null) {
   }).format(date);
 }
 
+/**
+ * Turn-by-turn directions to a place, in the phone's own maps app: Apple Maps on
+ * iPhone/iPad, Google Maps elsewhere (opens the app on Android). Both are https.
+ */
+export function directionsUrl(place: string) {
+  const q = encodeURIComponent(place.trim());
+  const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+  const apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && typeof navigator !== "undefined" && navigator.maxTouchPoints > 1);
+  return apple ? `https://maps.apple.com/?daddr=${q}` : `https://www.google.com/maps/dir/?api=1&destination=${q}`;
+}
+
+/** Second line under a page's name: life years, or the janazah time while that's all we have. */
+export function pageDateLine(m: Pick<Memorial, "birthYear" | "birthDate" | "passingYear" | "passingDate" | "mode" | "janazahAt">) {
+  const span = lifespan(m);
+  if (span) return span;
+  const janazah = m.mode === "funeral" ? formatJanazah(m.janazahAt) : null;
+  return janazah ? `Janazah ${janazah}` : "";
+}
+
 export function initials(name: string) {
   return (
     name

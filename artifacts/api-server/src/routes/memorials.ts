@@ -349,9 +349,10 @@ router.post("/memorials/:id/submit", async (req, res): Promise<void> => {
     });
     return;
   }
-  if (!existing.janazahAt || !existing.janazahLocationName?.trim()) {
+  // Janazah time is optional: families often publish before it is set.
+  if (!existing.janazahLocationName?.trim()) {
     res.status(400).json({
-      error: "Please add the janazah date, time, and location before publishing.",
+      error: "Please add the janazah location before publishing.",
     });
     return;
   }
