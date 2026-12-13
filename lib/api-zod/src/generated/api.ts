@@ -164,6 +164,7 @@ export const ListPublishedMemorialsResponse = zod.array(ListPublishedMemorialsRe
  * @summary Create a new memorial draft
  */
 export const createMemorialDraftBodyJanazahAtRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$');
+export const createMemorialDraftBodyJanazahMapUrlRegExp = new RegExp('^[Hh][Tt][Tt][Pp][Ss]?://.*');
 export const createMemorialDraftBodyExtraJanazahNotesMax = 500;
 
 export const createMemorialDraftBodyCausesItemNameMin = 1;
@@ -183,7 +184,7 @@ export const CreateMemorialDraftBody = zod.object({
   "passingDate": zod.string().nullish(),
   "janazahAt": zod.string().regex(createMemorialDraftBodyJanazahAtRegExp).nullish(),
   "janazahLocationName": zod.string().nullish(),
-  "janazahMapUrl": zod.url().nullish(),
+  "janazahMapUrl": zod.url().regex(createMemorialDraftBodyJanazahMapUrlRegExp).nullish(),
   "extraJanazahNotes": zod.string().max(createMemorialDraftBodyExtraJanazahNotesMax).nullish(),
   "relationship": zod.string().nullish(),
   "tribute": zod.string().nullish(),
@@ -315,6 +316,7 @@ export const UpdateMemorialParams = zod.object({
 })
 
 export const updateMemorialBodyJanazahAtRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$');
+export const updateMemorialBodyJanazahMapUrlRegExp = new RegExp('^[Hh][Tt][Tt][Pp][Ss]?://.*');
 export const updateMemorialBodyExtraJanazahNotesMax = 500;
 
 export const updateMemorialBodyCausesItemNameMin = 1;
@@ -334,7 +336,7 @@ export const UpdateMemorialBody = zod.object({
   "passingDate": zod.string().nullish(),
   "janazahAt": zod.string().regex(updateMemorialBodyJanazahAtRegExp).nullish(),
   "janazahLocationName": zod.string().nullish(),
-  "janazahMapUrl": zod.url().nullish(),
+  "janazahMapUrl": zod.url().regex(updateMemorialBodyJanazahMapUrlRegExp).nullish(),
   "extraJanazahNotes": zod.string().max(updateMemorialBodyExtraJanazahNotesMax).nullish(),
   "relationship": zod.string().nullish(),
   "tribute": zod.string().nullish(),

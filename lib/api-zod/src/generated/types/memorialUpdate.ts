@@ -26,7 +26,10 @@ export interface MemorialUpdate {
   janazahAt?: string | null;
   /** @nullable */
   janazahLocationName?: string | null;
-  /** @nullable */
+  /**
+     * @nullable
+     * @pattern ^[Hh][Tt][Tt][Pp][Ss]?://.*
+     */
   janazahMapUrl?: string | null;
   /**
      * @maxLength 500
