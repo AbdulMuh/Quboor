@@ -792,7 +792,7 @@ components:
 
     LaunchGoodCampaign:
       type: object
-      required: [id, name, url, imageUrl, country, tagline]
+      required: [id, name, url, imageUrl, country, tagline, location, creatorName, zakatEligible]
       properties:
         id:
           type: string
@@ -805,10 +805,22 @@ components:
           type: ["string", "null"]
           format: uri
         country:
+          description: ISO 3166-1 alpha-2 code, e.g. "EG"
           type: ["string", "null"]
         tagline:
+          description: Not included in LaunchGood search results (always null here); the details endpoint has it.
           type: ["string", "null"]
           maxLength: 255
+        location:
+          description: Free-text place, e.g. "Gaza Strip, Egypt"
+          type: ["string", "null"]
+          maxLength: 120
+        creatorName:
+          description: Who runs the campaign (person or organisation)
+          type: ["string", "null"]
+          maxLength: 120
+        zakatEligible:
+          type: boolean
 
     LaunchGoodCampaignDetails:
       type: object

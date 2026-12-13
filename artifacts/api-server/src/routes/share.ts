@@ -8,6 +8,7 @@ import {
   GetMemorialSharePageParams,
 } from "@workspace/api-zod";
 import { renderSvgToPng } from "../lib/shareCardPng";
+import { imageSize } from "../lib/imageSize";
 
 const router: IRouter = Router();
 
@@ -109,7 +110,7 @@ const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
  * Same-origin only (the caller already checks), short timeout, size-capped.
  * Any failure falls back to the initials.
  */
-async function photoDataUri(url: string): Promise<string | null> {
+async function fetchPhoto(url: string): Promise<{ dataUri: string; size: { width: number; height: number } | null } | null> {
   try {
     const response = await fetch(url, { signal: AbortSignal.timeout(3000) });
     if (!response.ok) return null;
@@ -117,10 +118,38 @@ async function photoDataUri(url: string): Promise<string | null> {
     if (!/^image\/(jpeg|png|webp|gif)$/.test(type)) return null;
     const bytes = Buffer.from(await response.arrayBuffer());
     if (bytes.length === 0 || bytes.length > MAX_PHOTO_BYTES) return null;
-    return `data:${type};base64,${bytes.toString("base64")}`;
+    return { dataUri: `data:${type};base64,${bytes.toString("base64")}`, size: imageSize(bytes) };
   } catch {
     return null;
   }
+}
+
+const PORTRAIT = { x: 100, y: 188, size: 260 };
+
+/**
+ * Place the photo in the card's circle the way the app's <Portrait> does: cover the
+ * square, shift by object-position (cropX/Y %), then scale by zoom around that same
+ * point. Needs the photo's pixel size; without it, fall back to a centred cover.
+ */
+function portraitImage(href: string, size: { width: number; height: number } | null, row: MemorialRow): string {
+  const { x: X0, y: Y0, size: C } = PORTRAIT;
+  const common = `href="${escapeHtml(href)}" clip-path="url(#portrait-clip)"`;
+  if (!size) {
+    return `<image ${common} x="${X0}" y="${Y0}" width="${C}" height="${C}" preserveAspectRatio="xMidYMid slice"/>`;
+  }
+  const pct = (v: number | null | undefined) => Math.max(0, Math.min(100, v ?? 50)) / 100;
+  const px = pct(row.photoCropX);
+  const py = pct(row.photoCropY);
+  const zoom = Math.max(1, Math.min(3, row.photoZoom ?? 1));
+  const cover = C / Math.min(size.width, size.height);
+  const w = size.width * cover;
+  const h = size.height * cover;
+  const ox = C * px;
+  const oy = C * py;
+  const left = ox + ((C - w) * px - ox) * zoom;
+  const top = oy + ((C - h) * py - oy) * zoom;
+  const r = (n: number) => Math.round(n * 100) / 100;
+  return `<image ${common} x="${r(X0 + left)}" y="${r(Y0 + top)}" width="${r(w * zoom)}" height="${r(h * zoom)}" preserveAspectRatio="none"/>`;
 }
 
 async function shareCardSvg(
@@ -157,9 +186,12 @@ async function shareCardSvg(
     try {
       const photo = new URL(row.photoUrl, origin);
       if (photo.origin === origin) {
-        const href = opts.inlinePhoto ? await photoDataUri(photo.toString()) : photo.toString();
-        if (href) {
-          portrait = `<image href="${escapeHtml(href)}" x="100" y="188" width="260" height="260" preserveAspectRatio="xMidYMid slice" clip-path="url(#portrait-clip)"/>`;
+        // Fetched for its pixel size (to honour the crop) and, for the PNG, inlined.
+        const fetched = await fetchPhoto(photo.toString());
+        if (opts.inlinePhoto) {
+          if (fetched) portrait = portraitImage(fetched.dataUri, fetched.size, row);
+        } else {
+          portrait = portraitImage(photo.toString(), fetched?.size ?? null, row);
         }
       }
     } catch {

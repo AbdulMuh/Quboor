@@ -214,7 +214,6 @@ export default function CreatePage() {
 
   const missingBasics = [
     form.fullName.trim().length < 2 && "their full name",
-    !form.janazahAt && "janazah date and time",
     !form.janazahLocationName.trim() && "janazah location",
   ].filter(Boolean) as string[];
 
@@ -327,8 +326,8 @@ export default function CreatePage() {
                     <Field label="Full name · required" className="sm:col-span-2">
                       <Input value={form.fullName} onChange={(e) => set("fullName", e.target.value)} placeholder="Abdul Rahman Qureshi" autoComplete="off" className="h-12 rounded-xl bg-card text-lg" aria-required="true" data-testid="input-fullname" />
                     </Field>
-                    <Field label="Janazah date and time · required">
-                      <Input type="datetime-local" step={60} value={form.janazahAt} onChange={(e) => set("janazahAt", e.target.value)} className="h-12 rounded-xl bg-card" aria-required="true" data-testid="input-janazah-at" />
+                    <Field label="Janazah date and time (if known)">
+                      <Input type="datetime-local" step={60} value={form.janazahAt} onChange={(e) => set("janazahAt", e.target.value)} className="h-12 rounded-xl bg-card" data-testid="input-janazah-at" />
                     </Field>
                     <Field label="Location · required">
                       <Input value={form.janazahLocationName} onChange={(e) => set("janazahLocationName", e.target.value)} placeholder="Masjid name or address" className="h-12 rounded-xl bg-card" aria-required="true" data-testid="input-janazah-location" />
@@ -415,7 +414,7 @@ export default function CreatePage() {
                 <StepFrame title="Ready to share" sub="For this demo, pages publish immediately. In a full service, a person would review each page before it goes live.">
                   <ul className="space-y-2 rounded-2xl border border-border bg-card p-5 text-sm">
                     <Row ok={!!form.fullName.trim()} label={form.fullName || "Full name"} />
-                    <Row ok={!!form.janazahAt} label={formatJanazah(form.janazahAt) || "Janazah date and time"} />
+                    <Row ok={!!form.janazahAt} label={formatJanazah(form.janazahAt) || "Janazah date and time"} optional />
                     <Row ok={!!form.janazahLocationName.trim()} label={form.janazahLocationName || "Janazah location"} />
                     <Row ok={!!form.janazahMapUrl} label="Map link" optional />
                     <Row ok={!!yr(form.passingDate, form.passingYear)} label="Year of passing" optional />
@@ -492,6 +491,21 @@ function PhotoStep({ form, set }: { form: Form; set: <K extends keyof Form>(k: K
   const fileRef = useRef<HTMLInputElement>(null);
   const drag = useRef<{ x: number; y: number; cx: number; cy: number } | null>(null);
   const SIZE = 240;
+  // Photo shape (width / height). A landscape photo at zoom 1 already shows its full
+  // height in the circle, so up/down has nothing to move; nudge the zoom so it can.
+  const [aspect, setAspect] = useState(1);
+  useEffect(() => {
+    if (!form.photoUrl) return;
+    const img = new Image();
+    img.onload = () => img.naturalHeight && setAspect(img.naturalWidth / img.naturalHeight);
+    img.src = form.photoUrl;
+  }, [form.photoUrl]);
+  const NUDGE_ZOOM = 1.3;
+  const needsZoomFor = (axis: "x" | "y") => form.photoZoom <= 1.01 && (axis === "y" ? aspect >= 0.99 : aspect <= 1.01);
+  const pan = (axis: "x" | "y", v: number) => {
+    if (needsZoomFor(axis)) set("photoZoom", NUDGE_ZOOM);
+    set(axis === "x" ? "photoCropX" : "photoCropY", v);
+  };
 
   const upload = async (file: File) => {
     if (!file.type.startsWith("image/")) { toast({ title: "Please choose an image" }); return; }
@@ -519,8 +533,9 @@ function PhotoStep({ form, set }: { form: Form; set: <K extends keyof Form>(k: K
     if (!d) return;
     const k = 100 / SIZE / form.photoZoom;
     const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
-    set("photoCropX", clamp(d.cx - (e.clientX - d.x) * k));
-    set("photoCropY", clamp(d.cy - (e.clientY - d.y) * k));
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (Math.abs(dx) > 4) pan("x", clamp(d.cx - dx * k));
+    if (Math.abs(dy) > 4) pan("y", clamp(d.cy - dy * k));
   };
 
   return (
@@ -541,8 +556,8 @@ function PhotoStep({ form, set }: { form: Form; set: <K extends keyof Form>(k: K
         <div className="space-y-7">
           <div className={cn("space-y-6", !form.photoUrl && "pointer-events-none opacity-40")}>
             <div><Label className="text-sm text-muted-foreground">Zoom</Label><Slider className="mt-3" min={1} max={3} step={0.05} value={[form.photoZoom]} onValueChange={([v]) => set("photoZoom", v)} data-testid="slider-zoom" /></div>
-            <div><Label className="text-sm text-muted-foreground">Left · right</Label><Slider className="mt-3" min={0} max={100} step={1} value={[form.photoCropX]} onValueChange={([v]) => set("photoCropX", v)} data-testid="slider-x" /></div>
-            <div><Label className="text-sm text-muted-foreground">Up · down</Label><Slider className="mt-3" min={0} max={100} step={1} value={[form.photoCropY]} onValueChange={([v]) => set("photoCropY", v)} data-testid="slider-y" /></div>
+            <div><Label className="text-sm text-muted-foreground">Left · right</Label><Slider className="mt-3" min={0} max={100} step={1} value={[form.photoCropX]} onValueChange={([v]) => pan("x", v)} data-testid="slider-x" /></div>
+            <div><Label className="text-sm text-muted-foreground">Up · down</Label><Slider className="mt-3" min={0} max={100} step={1} value={[form.photoCropY]} onValueChange={([v]) => pan("y", v)} data-testid="slider-y" /></div>
           </div>
           <div className="space-y-2">
             <Label className="text-sm text-muted-foreground">A one-line tribute (optional)</Label>

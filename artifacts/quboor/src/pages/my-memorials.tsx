@@ -23,7 +23,7 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { fmt, lifespan, shareUrl } from "@/lib/quboor";
+import { fmt, pageDateLine, shareUrl } from "@/lib/quboor";
 import { cn } from "@/lib/utils";
 import { NotificationList } from "@/components/notification-bell";
 import { NOTIFICATION_POLL_MS } from "@/lib/notifications";
@@ -155,7 +155,7 @@ function Dashboard({ name }: { name: string }) {
                       <p className="font-display text-2xl text-primary">{m.fullName || "Untitled memorial"}</p>
                       <span className={cn("rounded-full px-2.5 py-0.5 text-xs", STATUS[m.status].cls)} data-testid={`status-mine-${m.id}`}>{STATUS[m.status].label}</span>
                     </div>
-                    <p className="text-sm text-muted-foreground">{lifespan(m) || "Dates not set"}</p>
+                    <p className="text-sm text-muted-foreground">{pageDateLine(m) || (m.mode === "funeral" ? "Janazah time not set yet" : "")}</p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {m.status === "draft" && (

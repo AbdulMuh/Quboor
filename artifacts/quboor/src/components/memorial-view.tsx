@@ -1,9 +1,9 @@
 import type { Memorial } from "@workspace/api-client-react";
-import { ArrowUpRight, CalendarDays, MapPin } from "lucide-react";
+import { ArrowUpRight, CalendarDays, MapPin, Navigation } from "lucide-react";
 import { motion } from "framer-motion";
 import { Portrait } from "@/components/portrait";
 import { cn } from "@/lib/utils";
-import { formatJanazah, him, his, lifespan } from "@/lib/quboor";
+import { directionsUrl, formatJanazah, him, his, lifespan } from "@/lib/quboor";
 import { track } from "@/lib/track";
 
 type ViewData = Pick<
@@ -75,15 +75,26 @@ export function MemorialView({ m, memorialId, compact, onDua, prayedToday, previ
                 <span>{janazahAt}</span>
               </p>
             )}
+            {m.mode === "funeral" && !janazahAt && (
+              <p className="flex items-start gap-3 text-muted-foreground" data-testid="text-janazah-time-tbc">
+                <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                <span>Time to be confirmed</span>
+              </p>
+            )}
             {m.janazahLocationName && (
               <p className="flex items-start gap-3" data-testid="text-janazah-location">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
                 <span>{m.janazahLocationName}</span>
               </p>
             )}
+            {m.janazahLocationName?.trim() && (
+              <a href={preview ? undefined : directionsUrl(m.janazahLocationName)} target="_blank" rel="noopener noreferrer" className="ml-7 inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-primary-foreground" data-testid="link-janazah-directions">
+                <Navigation className="h-3.5 w-3.5" /> Directions
+              </a>
+            )}
             {m.janazahMapUrl && (
-              <a href={preview ? undefined : m.janazahMapUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 pl-7 text-primary underline underline-offset-4" data-testid="link-janazah-map">
-                Open map <ArrowUpRight className="h-3.5 w-3.5" />
+              <a href={preview ? undefined : m.janazahMapUrl} target="_blank" rel="noopener noreferrer" className="ml-3 inline-flex items-center gap-1 text-primary underline underline-offset-4" data-testid="link-janazah-map">
+                Map link from family <ArrowUpRight className="h-3.5 w-3.5" />
               </a>
             )}
             {m.extraJanazahNotes && <p className="pl-7 text-muted-foreground" data-testid="text-janazah-notes">{m.extraJanazahNotes}</p>}

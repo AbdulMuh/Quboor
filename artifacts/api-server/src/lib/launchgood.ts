@@ -16,6 +16,9 @@ interface UpstreamCampaign {
   imageUrl: string | null;
   country: string | null;
   tagline: string | null;
+  location: string | null;
+  creatorName: string | null;
+  zakatEligible: boolean;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -93,6 +96,9 @@ function parseUpstreamSearch(value: unknown): UpstreamCampaign[] | null {
       imageUrl: typeof candidate.imageUrl === "string" ? candidate.imageUrl : null,
       country: typeof candidate.country === "string" ? candidate.country : null,
       tagline: cleanOptionalText(candidate.tagline, 255),
+      location: cleanOptionalText(candidate.location, 120),
+      creatorName: cleanOptionalText(candidate.creatorName, 120),
+      zakatEligible: candidate.zakatEligible === true,
     });
   }
   return campaigns;
@@ -121,6 +127,9 @@ export interface LaunchGoodCampaignResult {
   imageUrl: string | null;
   country: string | null;
   tagline: string | null;
+  location: string | null;
+  creatorName: string | null;
+  zakatEligible: boolean;
 }
 
 export interface LaunchGoodCampaignDetailsResult {
@@ -298,8 +307,11 @@ export async function searchLaunchGoodCampaigns(query: string): Promise<LaunchGo
       name: campaign.name,
       url: campaign.url,
       imageUrl: campaign.imageUrl?.startsWith("https://") ? campaign.imageUrl : null,
-      country: campaign.country ?? null,
+      country: campaign.country && /^[A-Za-z]{2}$/.test(campaign.country) ? campaign.country.toUpperCase() : null,
       tagline: campaign.tagline,
+      location: campaign.location,
+      creatorName: campaign.creatorName,
+      zakatEligible: campaign.zakatEligible,
     }));
 
   searchCache.set(normalizedQuery, {
