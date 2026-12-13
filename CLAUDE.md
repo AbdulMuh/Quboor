@@ -58,7 +58,12 @@ hackathon's available tools. Treat it as on the demo path.
 - Server-side only: `artifacts/api-server/src/lib/launchgood.ts` gets a `campaigns:read` client-credentials token (cached) and calls the LaunchGood REST API. Credentials and tokens never reach the browser.
 - `GET /api/launchgood/campaigns?q=` (search active campaigns), `GET /api/launchgood/campaigns/:id` (details).
 - UI: `components/launchgood-campaign-search.tsx`, with guided topic prompts, add-to-causes, and the picker closing after an add.
-- Known limit: REST returns `null` for campaign `tagline`/`description`, and the MCP `get_campaign_content` tool rejects our token (401). **Parked:** the row shows a link to the campaign on LaunchGood instead of a story. Do not scrape LaunchGood pages or expose tokens to work around it.
+- Each result row shows a flag + location (or the country name), the organiser ("by …") and a "Zakat eligible" tag, from fields
+  LaunchGood's search already returns (`location`, `creatorName`, `zakatEligible`). Expanding a row calls the details endpoint
+  for the campaign's **tagline** (search results never include it; ~95% of campaigns have one).
+- Known limit: `description` (the full story) is `null` for every campaign we've sampled, and the MCP `get_campaign_content`
+  tool rejects our token (401). **Parked:** the row links to the campaign on LaunchGood for the story. Do not scrape LaunchGood pages or expose tokens to work around it.
+- We deliberately don't show "% funded" or "days left": keep the tone calm.
 - If credentials are missing, search fails gracefully and manual cause links still work.
 - Docs: <https://developers.launchgood.com/llms-full.txt>.
 

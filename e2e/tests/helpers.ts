@@ -56,6 +56,11 @@ export async function createPublishedPage(
 
 /** Mock LaunchGood search in the browser (tests never depend on the real API). */
 export async function mockLaunchGood(page: Page) {
+  await page.route("**/api/launchgood/campaigns/e2e-well", (route) =>
+    route.fulfill({
+      json: { tagline: "Clean water for a village, in their name", description: null, descriptionTruncated: false },
+    }),
+  );
   await page.route("**/api/launchgood/campaigns?*", (route) =>
     route.fulfill({
       json: {
@@ -65,8 +70,11 @@ export async function mockLaunchGood(page: Page) {
             name: "Water Well in His Name",
             url: "https://www.launchgood.com/campaign/e2e_water_well",
             imageUrl: null,
-            country: "Pakistan",
+            country: "PK",
             tagline: null,
+            location: "Tharparkar, Pakistan",
+            creatorName: "E2E Relief Trust",
+            zakatEligible: true,
           },
         ],
       },

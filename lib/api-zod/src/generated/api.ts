@@ -540,6 +540,10 @@ export const SearchLaunchGoodCampaignsQueryParams = zod.object({
 
 export const searchLaunchGoodCampaignsResponseCampaignsItemTaglineMax = 255;
 
+export const searchLaunchGoodCampaignsResponseCampaignsItemLocationMax = 120;
+
+export const searchLaunchGoodCampaignsResponseCampaignsItemCreatorNameMax = 120;
+
 export const searchLaunchGoodCampaignsResponseCampaignsMax = 12;
 
 
@@ -550,8 +554,11 @@ export const SearchLaunchGoodCampaignsResponse = zod.object({
   "name": zod.string(),
   "url": zod.url(),
   "imageUrl": zod.url().nullable(),
-  "country": zod.string().nullable(),
-  "tagline": zod.string().max(searchLaunchGoodCampaignsResponseCampaignsItemTaglineMax).nullable()
+  "country": zod.string().nullable().describe('ISO 3166-1 alpha-2 code, e.g. "EG"'),
+  "tagline": zod.string().max(searchLaunchGoodCampaignsResponseCampaignsItemTaglineMax).nullable().describe('Not included in LaunchGood search results (always null here); the details endpoint has it.'),
+  "location": zod.string().max(searchLaunchGoodCampaignsResponseCampaignsItemLocationMax).nullable().describe('Free-text place, e.g. "Gaza Strip, Egypt"'),
+  "creatorName": zod.string().max(searchLaunchGoodCampaignsResponseCampaignsItemCreatorNameMax).nullable().describe('Who runs the campaign (person or organisation)'),
+  "zakatEligible": zod.boolean()
 })).max(searchLaunchGoodCampaignsResponseCampaignsMax)
 })
 

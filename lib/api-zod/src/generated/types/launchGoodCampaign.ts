@@ -12,11 +12,28 @@ export interface LaunchGoodCampaign {
   url: string;
   /** @nullable */
   imageUrl: string | null;
-  /** @nullable */
+  /**
+     * ISO 3166-1 alpha-2 code, e.g. "EG"
+     * @nullable
+     */
   country: string | null;
   /**
+     * Not included in LaunchGood search results (always null here); the details endpoint has it.
      * @maxLength 255
      * @nullable
      */
   tagline: string | null;
+  /**
+     * Free-text place, e.g. "Gaza Strip, Egypt"
+     * @maxLength 120
+     * @nullable
+     */
+  location: string | null;
+  /**
+     * Who runs the campaign (person or organisation)
+     * @maxLength 120
+     * @nullable
+     */
+  creatorName: string | null;
+  zakatEligible: boolean;
 }

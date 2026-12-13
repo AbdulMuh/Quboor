@@ -181,7 +181,7 @@ export function LaunchGoodCampaignSearch({ selectedCauses, onAdd, disabled }: Pr
                 <div className="flex min-w-0 flex-1 items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="line-clamp-2 text-sm font-medium text-foreground">{campaign.name}</p>
-                    {campaign.country && <p className="mt-0.5 text-xs text-muted-foreground">{campaign.country}</p>}
+                    <CampaignMeta campaign={campaign} />
                     <CampaignDetailsDisclosure
                       campaign={campaign}
                       isOpen={openDetailsId === campaign.id}
@@ -250,7 +250,9 @@ function CampaignDetailsDisclosure({
         className="mt-2 rounded-xl border border-border/70 bg-muted/40 p-3 text-sm"
         data-testid={`panel-campaign-details-${campaign.id}`}
       >
-        {campaign.tagline && <p className="font-medium text-foreground">{campaign.tagline}</p>}
+        {(details.data?.tagline ?? campaign.tagline) && (
+          <p className="font-medium text-foreground" data-testid={`text-campaign-tagline-${campaign.id}`}>{details.data?.tagline ?? campaign.tagline}</p>
+        )}
         {details.isLoading && <p className="mt-1 text-muted-foreground" role="status">Loading campaign story…</p>}
         {details.isError && (
           <p className="mt-1 text-muted-foreground" role="alert">
@@ -262,10 +264,13 @@ function CampaignDetailsDisclosure({
             {details.data.description}
           </p>
         )}
-        {details.isSuccess && !details.data.description && (
+        {details.isSuccess && !details.data.description && !details.data.tagline && (
           <p className="mt-1 text-muted-foreground">
             A story preview isn’t available for this campaign. Open the campaign on LaunchGood to read more.
           </p>
+        )}
+        {details.isSuccess && !details.data.description && details.data.tagline && (
+          <p className="mt-1 text-muted-foreground">Open the campaign on LaunchGood to read its full story.</p>
         )}
         {details.isSuccess && details.data.descriptionTruncated && (
           <p className="mt-2 text-xs text-muted-foreground">Showing an excerpt. Open LaunchGood for the full story.</p>
@@ -281,5 +286,43 @@ function CampaignDetailsDisclosure({
         </a>
       </div>
     </div>
+  );
+}
+
+/** "EG" → 🇪🇬 (regional-indicator letters). Purely decorative. */
+function flagEmoji(code: string | null | undefined) {
+  if (!code || !/^[A-Z]{2}$/.test(code)) return "";
+  return String.fromCodePoint(...Array.from(code).map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+}
+
+/** "EG" → "Egypt", in the visitor's language. Falls back to the code. */
+function countryName(code: string | null | undefined) {
+  if (!code) return null;
+  try {
+    return new Intl.DisplayNames(undefined, { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/** One quiet line under the campaign name: flag + place · organiser · zakat. */
+function CampaignMeta({ campaign }: { campaign: LaunchGoodCampaign }) {
+  const place = campaign.location || countryName(campaign.country);
+  const flag = flagEmoji(campaign.country);
+  if (!place && !campaign.creatorName && !campaign.zakatEligible) return null;
+  return (
+    <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground" data-testid={`text-campaign-meta-${campaign.id}`}>
+      {place && (
+        <span>
+          {flag && <span aria-hidden="true" className="mr-1">{flag}</span>}
+          {place}
+        </span>
+      )}
+      {place && campaign.creatorName && <span aria-hidden="true">·</span>}
+      {campaign.creatorName && <span className="min-w-0 truncate">by {campaign.creatorName}</span>}
+      {campaign.zakatEligible && (
+        <span className="rounded-full border border-accent/40 px-2 py-px text-[10px] uppercase tracking-wide">Zakat eligible</span>
+      )}
+    </p>
   );
 }

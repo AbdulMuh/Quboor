@@ -20,6 +20,12 @@ test("family creates a page signed out, adds a LaunchGood cause, signs in at Pub
 
   // Step 4: pick a cause by searching LaunchGood (mocked).
   await page.getByTestId("input-launchgood-search").fill("water well");
+  // Each result shows where it is, who runs it, and zakat eligibility; details show the tagline.
+  await expect(page.getByTestId("text-campaign-meta-e2e-well")).toContainText("Tharparkar, Pakistan");
+  await expect(page.getByTestId("text-campaign-meta-e2e-well")).toContainText("by E2E Relief Trust");
+  await expect(page.getByTestId("text-campaign-meta-e2e-well")).toContainText(/zakat eligible/i);
+  await page.getByTestId("button-campaign-details-e2e-well").click();
+  await expect(page.getByTestId("text-campaign-tagline-e2e-well")).toHaveText("Clean water for a village, in their name");
   await page.getByTestId("button-add-launchgood-e2e-well").click();
   await expect(page.getByTestId("input-cause-name-0")).toHaveValue("Water Well in His Name");
   await page.getByTestId("button-next").click();
