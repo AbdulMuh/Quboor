@@ -17,7 +17,7 @@ Read this fully before making changes. It is the shared source of truth for both
 One page per person who has passed away, shared as one link.
 
 - **Funeral mode (days 0–3):** janazah time, location + map link, notes.
-- **Memorial mode (after):** photo, causes to give to in their name (LaunchGood campaigns), "Make dua for them", public dua counter.
+- **Memorial mode (after):** photo, causes to give to in their name (LaunchGood campaigns), "Make dua for them". No public dua count.
 - **Nearby (graveside):** at a cemetery, see who is buried close by and be nudged to make dua for someone; the family is notified.
 - **Share card:** an auto-generated image with a QR code, replacing the manual screenshot people share on WhatsApp today.
 
@@ -37,8 +37,12 @@ Context: hackathon, deadline **Sunday**. Two engineers. Optimise for a flawless 
 ## Tone and product principles
 
 - Calm, respectful, quiet. This is about the dead and their families. No gamification, points, streaks or guilt.
+- **Somber, not social.** No public numbers: no dua counts, no "N memorials" stats, no leaderboards or "most prayed for".
+  A dua is between the visitor and Allah; only the family hears that someone prayed (in-app notification).
+- **No browsing strangers' memorials.** A page is reached by its link, its QR code, or Nearby at the graveside, never by
+  scrolling a public directory. The home page explains Quboor and starts a page; it does not list memorials.
 - "Pray for them. Give in their name." Offer, never push.
-- No sign-in to visit, browse or make dua. Sign-in is for creators only.
+- No sign-in to visit a page or make dua. Sign-in is for creators only.
 - Photo is optional; a page must look complete without one.
 - Mobile-first (graveside use). Test at ~390px width first.
 - Never handle money. Giving is a link-out to LaunchGood; Quboor stores campaign links only.
@@ -147,7 +151,7 @@ Legend: ✅ built · 🟡 partly · ⬜ not built.
 
 - Auth: ✅ `POST /api/auth/request-code`, ✅ `POST /api/auth/verify-code` (rate limited), ✅ `GET /api/session`, ✅ `DELETE /api/session`
 - Memorials: ✅ `POST /api/memorials` (signed-in; called at Publish), ✅ `PATCH /api/memorials/:id` (owner), ✅ `POST /api/memorials/:id/submit` (owner; publishes immediately; needs name, janazah time, location), ✅ `POST /api/memorials/:id/switch-mode` (owner; one way, funeral → memorial), ✅ `DELETE /api/memorials/:id` (owner)
-- Public: ✅ `GET /api/memorials?search=` (published memorial-mode pages only; funeral pages are link-only), ✅ `GET /api/memorials/stats`, ✅ `GET /api/memorials/:id` (unpublished → 404 unless owner)
+- Public: 🟡 `GET /api/memorials?search=` and `GET /api/memorials/stats` exist but **must not be used by the UI** (no public browse or counts; keep for Nearby/admin or remove), ✅ `GET /api/memorials/:id` (unpublished → 404 unless owner)
 - Dua: ✅ `POST /api/memorials/:id/dua` (body: deviceId, source `page`|`nearby`; one per device/page/day; rate limited; published only), ✅ `GET /api/memorials/:id/dua-status/:deviceId`
 - Creator: ✅ `GET /api/creator/memorials`, ✅ `GET /api/creator/summary`
 - Sharing: ✅ `GET /api/share/:id` (OG tags + forward), ✅ `GET /api/share/:id/card.png` (link previews + download, ~50–200 KB), ✅ `GET /api/share/:id/card.svg` (in-app preview)
@@ -159,15 +163,15 @@ Legend: ✅ built · 🟡 partly · ⬜ not built.
 
 ## Business rules
 
-- **Dua counter:** one per device, per page, per day. `deviceId` is an anonymous localStorage id, never personal data; hashed (salted) before it reaches `events`.
-- **Dua flow:** tap button → read dua (Arabic, transliteration, meaning, worded for him/her) → "Ameen" → counter +1 → family notified → gentle "You can also give in their name" with the page's causes.
+- **Dua count (internal only):** one per device, per page, per day. `duaCount` is still stored and drives the family's notifications and our metrics, but is never shown publicly. `deviceId` is an anonymous localStorage id, never personal data; hashed (salted) before it reaches `events`.
+- **Dua flow:** tap button → read dua (Arabic, transliteration, meaning, worded for him/her) → "Ameen" → family notified → gentle "You can also give in their name" with the page's causes.
 - **Notifications:** in-app only (no push). **Live** row per dua for graveside duas (`source = nearby`) and for every dua in Funeral mode; otherwise one **daily summary** per page that counts up and turns unread again. The family's phone polls every 4 s (`NOTIFICATION_POLL_MS`): header bell with unread badge + a quiet toast on new activity (`components/notification-bell.tsx`), and a "Recent duas" list on My Memorials. Opening the bell marks all read.
 - **Nearby:** only memorials with `nearbyOptIn = true`. "I'm at the cemetery" is a toggle/picker in the demo (no GPS needed). Seeded graves are labelled demo data.
 - **Funeral → Memorial:** manual, owner only, one way, same link. Funeral details hide; causes show.
 - **Access control (server-enforced):** only the owner edits, publishes, switches, deletes or sees an unpublished page. Everyone else gets 404. Never rely on the UI hiding a button.
 - **Sharing (culturally central):** the **card image with its QR code** is what families forward on WhatsApp, not just a link. "Share card" (`components/share-panel.tsx`) attaches the PNG (`/api/share/:id/card.png`) through the Web Share API with the message and link as its caption; the PNG is fetched when the panel mounts because iOS only opens the share sheet directly from a tap. Where files can't be shared (desktop, or `http` during LAN testing), it saves the card and opens WhatsApp (`wa.me`) with the message. Funeral messages carry the janazah time and place. Keep the card the primary action.
 - **Links:** every external link (causes, map) must be `http(s)`; open in a new tab with `rel="noopener noreferrer"`.
-- **Privacy:** phone numbers are never stored or returned (digest only). Burial place is public only with Nearby opt-in. Funeral pages are left out of browse/search (reachable by link only).
+- **Privacy:** phone numbers are never stored or returned (digest only). Burial place is public only with Nearby opt-in. Pages are reachable by link/QR (and Nearby, if opted in) only; there is no public list.
 
 ## Traction metrics
 
@@ -215,7 +219,7 @@ Status: ⬜ the app still uses the original navy/amber palette. Re-pointing the 
 | 0:00–0:30 | Problem: WhatsApp janazah screenshot, fundraiser link sent separately | either | Slide |
 | 0:30–1:30 | Family starts a page with no sign-in (name, janazah time, place); **picks a cause by searching LaunchGood**; signs in with phone + `123456` at Publish; share card with QR goes to WhatsApp | A | Create, LaunchGood search, phone sign-in, share card + preview |
 | 1:30–2:00 | Second phone scans QR → funeral page; family switches to memorial; same link now shows memorial | A + B | Funeral page, mode switch |
-| 2:00–3:15 | At the cemetery: Nearby → pray for someone nearby → Ameen → counter up → notification lands on family phone | B | Nearby, dua loop, notification |
+| 2:00–3:15 | At the cemetery: Nearby → pray for someone nearby → Ameen → notification lands on family phone | B | Nearby, dua loop, notification |
 | 3:15–3:45 | After Ameen: "Give in their name" → LaunchGood campaign opens | A | Giving prompt, link-out |
 | 3:45–4:00 | Trust (review is a production policy), roadmap, one-liner | either | Two slides |
 
@@ -272,7 +276,7 @@ publish → share page/card → dua (nearby) → one-per-day → switch mode →
 | Share page with OG tags; card with QR (SVG + server PNG); PNG download | ✅ |
 | **Share the card itself** (PNG with QR attached via the share sheet, message + link as caption; fallback saves the card and opens WhatsApp) + WhatsApp message, Copy link, Save card | ✅ built; not yet tried on a phone against the deployed URL |
 | WhatsApp link preview image | 🟡 PNG `og:image` built and checked locally (long names, Arabic, photo/no photo); confirm in WhatsApp on the deployed URL |
-| Dua loop (Arabic, Ameen, counter, one per device/day, source) | ✅ |
+| Dua loop (Arabic, Ameen, one per device/day, source); public counter removed from UI (`c194294`) | ✅ |
 | Nearby schema + seeded demo cemetery/graves | ✅ (ported) |
 | Nearby API + page | ⬜ |
 | Notifications (write on dua + owner feed + toast) | ✅ API verified (live/summary, read, other owners isolated); UI built, not yet seen on a phone |
@@ -285,6 +289,8 @@ publish → share page/card → dua (nearby) → one-per-day → switch mode →
 
 ### Known gaps and risks
 
+- **Home page still lists memorials** ("Browse memorials", "Browse by name") and shows a published-memorials count (`pages/home.tsx`,
+  Engineer B's file). Both go against "no browsing, no public numbers"; replace with an explainer + "Start a page".
 - Fixed demo code means anyone can sign in as any phone number. Demo only; never launch with it.
 - Rate limits and device ids are in-memory/client-side: fine for one instance and a demo.
 - Existing databases need `pnpm --filter @workspace/db run push` for the new columns/tables (additive). A DB that was ever pushed from `claude-wave1` also has `users`/`memorial_managers`/`manager_invites`; drizzle will offer to drop them. That's fine, they're unused.
