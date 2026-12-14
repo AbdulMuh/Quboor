@@ -16,7 +16,8 @@ Read this fully before making changes. It is the shared source of truth for both
 
 One page per person who has passed away, shared as one link.
 
-- **Funeral mode (days 0–3):** janazah time, location + map link, notes.
+- **Funeral mode (days 0–3):** janazah time, location + Directions. (The family map link and extra notes fields were
+  removed from Create and the page; the `janazahMapUrl`/`extraJanazahNotes` columns stay in the schema, unused.)
 - **Memorial mode (after):** photo, causes to give to in their name (LaunchGood campaigns), "Make dua for them". No public dua count.
 - **Burial fund (both modes, optional):** one fundraiser for the funeral/burial costs, shown as its own card above "Make dua".
 - **Nearby (graveside):** at a cemetery, see who is buried close by and be nudged to make dua for someone; the family is notified.
@@ -203,8 +204,8 @@ Legend: ✅ built · 🟡 partly · ⬜ not built.
 - **Funeral → Memorial:** manual, owner only, one way, same link. Funeral details hide; causes show.
 - **Access control (server-enforced):** only the owner edits, publishes, switches, deletes or sees an unpublished page. Everyone else gets 404. Never rely on the UI hiding a button.
 - **Sharing (culturally central):** the **card image with its QR code** is what families forward on WhatsApp, not just a link. "Share card" (`components/share-panel.tsx`) attaches the PNG (`/api/share/:id/card.png`) through the Web Share API with the message and link as its caption; the PNG is fetched when the panel mounts because iOS only opens the share sheet directly from a tap. Where files can't be shared (desktop, or `http` during LAN testing), it saves the card and opens WhatsApp (`wa.me`) with the message. Funeral messages carry the janazah time and place. Keep the card the primary action.
-- **Directions:** the janazah location shows a "Directions" button: Apple Maps on iPhone/iPad, Google Maps elsewhere (`directionsUrl()` in `lib/quboor.ts`, both https). A family-supplied map link still shows beside it.
-- **Burial fund:** optional, added in step 1 of Create ("Add a fund for funeral and burial costs"): search LaunchGood
+- **Directions:** the janazah location shows a "Directions" button: Apple Maps on iPhone/iPad, Google Maps elsewhere (`directionsUrl()` in `lib/quboor.ts`, both https).
+- **Burial fund:** optional, offered as its own card in step 1 of Create ("Raising money for the janazah or burial?"): search LaunchGood
   (burial/funeral prompts) or paste any http(s) fundraiser link. Shown in **both** modes as a card above "Make dua"
   ("Contribute in his/her name", "Opens <host>"). Link-out only; clicks log `expenses_clicked` (source = page mode). Clearing the URL removes it.
 - **Get updates (placeholder):** funeral pages show a quiet "Get updates" link under the janazah details that says honestly

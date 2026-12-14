@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type PointerEvent as RPointerEvent } from "react";
 import { Link, useLocation, useParams, useSearch } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, ImagePlus, Monitor, Plus, Smartphone, X } from "lucide-react";
+import { Check, HandHeart, ImagePlus, Monitor, Plus, Smartphone, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useGetCreatorSession,
@@ -27,7 +27,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -338,12 +337,6 @@ export default function CreatePage() {
                     <Field label="Location · required">
                       <Input value={form.janazahLocationName} onChange={(e) => set("janazahLocationName", e.target.value)} placeholder="Masjid name or address" className="h-12 rounded-xl bg-card" aria-required="true" data-testid="input-janazah-location" />
                     </Field>
-                    <Field label="Map link (optional)" className="sm:col-span-2">
-                      <Input type="url" value={form.janazahMapUrl} onChange={(e) => set("janazahMapUrl", e.target.value)} onBlur={() => set("janazahMapUrl", normUrl(form.janazahMapUrl))} placeholder="https://maps.google.com/…" className="h-12 rounded-xl bg-card" data-testid="input-janazah-map" />
-                    </Field>
-                    <Field label="Extra janazah notes (optional)" className="sm:col-span-2">
-                      <Textarea value={form.extraJanazahNotes} maxLength={500} onChange={(e) => set("extraJanazahNotes", e.target.value)} placeholder="Entry, parking, or gathering details" className="min-h-24 rounded-xl bg-card" data-testid="input-janazah-notes" />
-                    </Field>
                   </div>
                   <BurialFundFields form={form} set={set} />
                   {basicsAttempted && missingBasics.length > 0 && (
@@ -423,7 +416,6 @@ export default function CreatePage() {
                     <Row ok={!!form.fullName.trim()} label={form.fullName || "Full name"} />
                     <Row ok={!!form.janazahAt} label={formatJanazah(form.janazahAt) || "Janazah date and time"} optional />
                     <Row ok={!!form.janazahLocationName.trim()} label={form.janazahLocationName || "Janazah location"} />
-                    <Row ok={!!form.janazahMapUrl} label="Map link" optional />
                     <Row ok={!!form.burialFundUrl.trim()} label={form.burialFundUrl.trim() ? `Burial fund: ${form.burialFundName.trim() || "link added"}` : "Fund for burial costs"} optional />
                     <Row ok={!!yr(form.passingDate, form.passingYear)} label="Year of passing" optional />
                     <Row ok={!!form.photoUrl} label="Photo" optional />
@@ -591,21 +583,30 @@ function BurialFundFields({ form, set }: { form: Form; set: <K extends keyof For
   }, [hasFund]);
   if (!open) {
     return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-accent/60 py-4 text-sm text-muted-foreground transition-colors hover:bg-accent/5 hover:text-foreground"
-        data-testid="button-add-burial-fund"
-      >
-        <Plus className="h-4 w-4" /> Add a fund for funeral and burial costs (optional)
-      </button>
+      <div className="mt-8 rounded-2xl border border-accent/50 bg-secondary/40 p-5" data-testid="card-burial-fund-prompt">
+        <p className="flex items-center gap-2 text-[11px] uppercase tracking-[0.3em] text-accent">
+          <HandHeart className="h-4 w-4" /> Optional
+        </p>
+        <p className="mt-2 font-display text-2xl text-primary">Raising money for the janazah or burial?</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Add the fundraiser and it shows near the top of the page, so people who want to help can give straight away.
+        </p>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm text-primary-foreground"
+          data-testid="button-add-burial-fund"
+        >
+          <Plus className="h-4 w-4" /> Add a burial costs fund
+        </button>
+      </div>
     );
   }
   return (
-    <div className="mt-6 rounded-2xl border border-accent/40 bg-card/70 p-4" data-testid="panel-burial-fund">
+    <div className="mt-8 rounded-2xl border border-accent/50 bg-secondary/40 p-5" data-testid="panel-burial-fund">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="font-medium text-primary">Fund for funeral and burial costs</p>
+          <p className="flex items-center gap-2 font-display text-2xl text-primary"><HandHeart className="h-5 w-5 text-accent" /> Funeral and burial costs</p>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
             Shown near the top of the page, in Funeral and Memorial mode. Visitors give on the fundraiser&rsquo;s site; Quboor never handles money.
           </p>

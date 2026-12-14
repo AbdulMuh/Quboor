@@ -31,7 +31,7 @@ export function MemorialView({ m, memorialId, compact, onDua, prayedToday, previ
   const causes = m.causes.filter((c) => c.name);
   const janazahAt = formatJanazah(m.janazahAt);
   const hasJanazahDetails = m.mode === "funeral"
-    && !!(janazahAt || m.janazahLocationName || m.janazahMapUrl || m.extraJanazahNotes);
+    && !!(janazahAt || m.janazahLocationName);
   const causesVisible = m.mode === "memorial" && causes.length > 0;
   const burialFundUrl = /^https?:\/\//i.test(m.burialFundUrl ?? "") ? m.burialFundUrl : null;
   const [updatesOpen, setUpdatesOpen] = useState(false);
@@ -96,12 +96,6 @@ export function MemorialView({ m, memorialId, compact, onDua, prayedToday, previ
                 <Navigation className="h-3.5 w-3.5" /> Directions
               </a>
             )}
-            {m.janazahMapUrl && (
-              <a href={preview ? undefined : m.janazahMapUrl} target="_blank" rel="noopener noreferrer" className="ml-3 inline-flex items-center gap-1 text-primary underline underline-offset-4" data-testid="link-janazah-map">
-                Map link from family <ArrowUpRight className="h-3.5 w-3.5" />
-              </a>
-            )}
-            {m.extraJanazahNotes && <p className="pl-7 text-muted-foreground" data-testid="text-janazah-notes">{m.extraJanazahNotes}</p>}
           </div>
           {/* Subscribe (roadmap): an honest placeholder until there is a real messaging channel. */}
           <div className="mt-4 border-t border-border/60 pt-3">
