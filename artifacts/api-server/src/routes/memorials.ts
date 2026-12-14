@@ -183,6 +183,8 @@ router.post("/memorials", async (req, res): Promise<void> => {
       photoCropY: data.photoCropY ?? 50,
       photoZoom: data.photoZoom ?? 1,
       causes: data.causes ?? [],
+      burialFundName: data.burialFundName?.trim() || null,
+      burialFundUrl: data.burialFundUrl?.trim() || null,
       status: "draft",
       reviewNote: null,
       creatorName: session.name,
@@ -278,6 +280,14 @@ router.patch("/memorials/:id", async (req, res): Promise<void> => {
       photoZoom:
         data.photoZoom !== undefined ? data.photoZoom : existing.photoZoom,
       causes: data.causes !== undefined ? data.causes : existing.causes,
+      burialFundName:
+        data.burialFundName !== undefined
+          ? data.burialFundName?.trim() || null
+          : existing.burialFundName,
+      burialFundUrl:
+        data.burialFundUrl !== undefined
+          ? data.burialFundUrl?.trim() || null
+          : existing.burialFundUrl,
       updatedAt: new Date(),
     })
     .where(eq(memorialsTable.id, params.data.id))

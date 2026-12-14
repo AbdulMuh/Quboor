@@ -72,6 +72,8 @@ export function formatMemorial(row: MemorialRow, duasThisWeek: number) {
     photoCropY: row.photoCropY,
     photoZoom: row.photoZoom,
     causes: Array.isArray(row.causes) ? row.causes : [],
+    burialFundName: row.burialFundName ?? null,
+    burialFundUrl: row.burialFundUrl ?? null,
     status: row.status as "draft" | "pending" | "published" | "changes_requested",
     reviewNote: row.reviewNote ?? null,
     creatorName: "",

@@ -52,12 +52,15 @@ interface Form {
   photoCropY: number;
   photoZoom: number;
   causes: MemorialCause[];
+  burialFundName: string;
+  burialFundUrl: string;
 }
 
 const EMPTY: Form = {
   fullName: "", pronoun: "male", birthDate: "", birthYear: "", passingDate: "", passingYear: "",
   janazahAt: "", janazahLocationName: "", janazahMapUrl: "", extraJanazahNotes: "",
   relationship: "", tribute: "", photoUrl: null, photoCropX: 50, photoCropY: 50, photoZoom: 1, causes: [],
+  burialFundName: "", burialFundUrl: "",
 };
 
 function readLocalDraft(): Form {
@@ -84,6 +87,7 @@ function fromMemorial(m: Memorial): Form {
     janazahMapUrl: m.janazahMapUrl ?? "", extraJanazahNotes: m.extraJanazahNotes ?? "",
     relationship: m.relationship ?? "", tribute: m.tribute ?? "", photoUrl: m.photoUrl,
     photoCropX: m.photoCropX ?? 50, photoCropY: m.photoCropY ?? 50, photoZoom: m.photoZoom ?? 1, causes: m.causes ?? [],
+    burialFundName: m.burialFundName ?? "", burialFundUrl: m.burialFundUrl ?? "",
   };
 }
 
@@ -105,6 +109,8 @@ function toPayload(f: Form): MemorialUpdate {
     relationship: f.relationship.trim() || null, tribute: f.tribute.trim() || null,
     photoUrl: f.photoUrl, photoCropX: f.photoCropX, photoCropY: f.photoCropY, photoZoom: f.photoZoom,
     causes: f.causes.filter((c) => c.name.trim() && c.url.trim()).map((c) => ({ name: c.name.trim(), url: normUrl(c.url) })),
+    burialFundUrl: f.burialFundUrl.trim() ? normUrl(f.burialFundUrl) : null,
+    burialFundName: f.burialFundUrl.trim() ? f.burialFundName.trim() || null : null,
   };
 }
 
@@ -339,6 +345,7 @@ export default function CreatePage() {
                       <Textarea value={form.extraJanazahNotes} maxLength={500} onChange={(e) => set("extraJanazahNotes", e.target.value)} placeholder="Entry, parking, or gathering details" className="min-h-24 rounded-xl bg-card" data-testid="input-janazah-notes" />
                     </Field>
                   </div>
+                  <BurialFundFields form={form} set={set} />
                   {basicsAttempted && missingBasics.length > 0 && (
                     <p className="mt-4 text-sm text-destructive" role="alert" data-testid="text-required-intake-error">
                       Add {missingBasics.join(", ")} before continuing.
@@ -417,6 +424,7 @@ export default function CreatePage() {
                     <Row ok={!!form.janazahAt} label={formatJanazah(form.janazahAt) || "Janazah date and time"} optional />
                     <Row ok={!!form.janazahLocationName.trim()} label={form.janazahLocationName || "Janazah location"} />
                     <Row ok={!!form.janazahMapUrl} label="Map link" optional />
+                    <Row ok={!!form.burialFundUrl.trim()} label={form.burialFundUrl.trim() ? `Burial fund: ${form.burialFundName.trim() || "link added"}` : "Fund for burial costs"} optional />
                     <Row ok={!!yr(form.passingDate, form.passingYear)} label="Year of passing" optional />
                     <Row ok={!!form.photoUrl} label="Photo" optional />
                     <Row ok={!!form.tribute.trim()} label="Tribute" optional />
@@ -570,6 +578,68 @@ function PhotoStep({ form, set }: { form: Form; set: <K extends keyof Form>(k: K
   );
 }
 
+const BURIAL_PROMPTS = [
+  { label: "Janazah and burial costs", query: "burial" },
+  { label: "Funeral expenses", query: "funeral" },
+];
+
+function BurialFundFields({ form, set }: { form: Form; set: <K extends keyof Form>(k: K, v: Form[K]) => void }) {
+  const hasFund = !!form.burialFundUrl.trim();
+  const [open, setOpen] = useState(hasFund || !!form.burialFundName.trim());
+  useEffect(() => {
+    if (hasFund) setOpen(true); // an existing page's fund loads after the first render
+  }, [hasFund]);
+  if (!open) {
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-accent/60 py-4 text-sm text-muted-foreground transition-colors hover:bg-accent/5 hover:text-foreground"
+        data-testid="button-add-burial-fund"
+      >
+        <Plus className="h-4 w-4" /> Add a fund for funeral and burial costs (optional)
+      </button>
+    );
+  }
+  return (
+    <div className="mt-6 rounded-2xl border border-accent/40 bg-card/70 p-4" data-testid="panel-burial-fund">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="font-medium text-primary">Fund for funeral and burial costs</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            Shown near the top of the page, in Funeral and Memorial mode. Visitors give on the fundraiser&rsquo;s site; Quboor never handles money.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => { set("burialFundName", ""); set("burialFundUrl", ""); setOpen(false); }}
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-muted hover:text-destructive"
+          aria-label="Remove burial fund"
+          data-testid="button-remove-burial-fund"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+      {!hasFund && (
+        <div className="mt-3">
+          <LaunchGoodCampaignSearch
+            selectedCauses={[]}
+            startOpen
+            prompts={BURIAL_PROMPTS}
+            heading="Find the family's fundraiser"
+            intro="Search active LaunchGood campaigns by name, or paste a link to any fundraiser below."
+            onAdd={(campaign) => { set("burialFundName", campaign.name); set("burialFundUrl", campaign.url); }}
+          />
+        </div>
+      )}
+      <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1.3fr]">
+        <Input value={form.burialFundName} maxLength={120} onChange={(e) => set("burialFundName", e.target.value)} placeholder="Help with Amina's burial costs" className="h-11 rounded-xl bg-card" aria-label="Fund title" data-testid="input-burial-fund-name" />
+        <Input type="url" value={form.burialFundUrl} onChange={(e) => set("burialFundUrl", e.target.value)} onBlur={() => set("burialFundUrl", normUrl(form.burialFundUrl))} placeholder="https://www.launchgood.com/…" className="h-11 rounded-xl bg-card" aria-label="Fund link" data-testid="input-burial-fund-url" />
+      </div>
+    </div>
+  );
+}
+
 function PreviewStep({ form }: { form: Form }) {
   const [mode, setMode] = useState<"phone" | "web">("phone");
   const p = toPayload(form);
@@ -580,6 +650,7 @@ function PreviewStep({ form }: { form: Form }) {
     janazahAt: p.janazahAt ?? null, janazahLocationName: p.janazahLocationName ?? null,
     janazahMapUrl: p.janazahMapUrl ?? null, extraJanazahNotes: p.extraJanazahNotes ?? null,
     photoUrl: form.photoUrl, photoCropX: form.photoCropX, photoCropY: form.photoCropY, photoZoom: form.photoZoom, causes: p.causes ?? [], duaCount: 0,
+    burialFundName: p.burialFundName ?? null, burialFundUrl: p.burialFundUrl ?? null,
   };
   return (
     <StepFrame

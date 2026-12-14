@@ -174,6 +174,18 @@ export interface Memorial {
   photoZoom: number;
   /** @maxItems 3 */
   causes: MemorialCause[];
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  burialFundName: string | null;
+  /**
+     * Fundraiser for the funeral/burial costs (link-out, e.g. LaunchGood). http(s) only.
+     * @maxLength 2000
+     * @nullable
+     * @pattern ^https?://
+     */
+  burialFundUrl: string | null;
   status: MemorialStatus;
   /** @nullable */
   reviewNote: string | null;
@@ -230,6 +242,18 @@ export interface MemorialInput {
   photoZoom?: number;
   /** @maxItems 3 */
   causes?: MemorialCause[];
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  burialFundName?: string | null;
+  /**
+     * Fundraiser for the funeral/burial costs (link-out, e.g. LaunchGood). http(s) only.
+     * @maxLength 2000
+     * @nullable
+     * @pattern ^https?://
+     */
+  burialFundUrl?: string | null;
 }
 
 export type MemorialUpdatePronoun = typeof MemorialUpdatePronoun[keyof typeof MemorialUpdatePronoun];
@@ -276,6 +300,18 @@ export interface MemorialUpdate {
   photoZoom?: number;
   /** @maxItems 3 */
   causes?: MemorialCause[];
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  burialFundName?: string | null;
+  /**
+     * Fundraiser for the funeral/burial costs (link-out, e.g. LaunchGood). http(s) only.
+     * @maxLength 2000
+     * @nullable
+     * @pattern ^https?://
+     */
+  burialFundUrl?: string | null;
 }
 
 /**

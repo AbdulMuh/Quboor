@@ -16,6 +16,12 @@ interface Props {
   selectedCauses: MemorialCause[];
   onAdd: (cause: MemorialCause) => void;
   disabled?: boolean;
+  /** Suggested searches shown as chips. Defaults to general causes. */
+  prompts?: { label: string; query: string }[];
+  heading?: string;
+  intro?: string;
+  /** Start with the search panel open even when something is selected. */
+  startOpen?: boolean;
 }
 
 const STARTER_PROMPTS = [
@@ -25,13 +31,21 @@ const STARTER_PROMPTS = [
   { label: "Education and family support", query: "education family support" },
 ];
 
-export function LaunchGoodCampaignSearch({ selectedCauses, onAdd, disabled }: Props) {
+export function LaunchGoodCampaignSearch({
+  selectedCauses,
+  onAdd,
+  disabled,
+  prompts = STARTER_PROMPTS,
+  heading = "Start with what mattered to them",
+  intro = "Choose a starting point or search in your own words. These suggestions search active LaunchGood campaigns.",
+  startOpen,
+}: Props) {
   const [searchText, setSearchText] = useState("");
   const [query, setQuery] = useState("");
   const [activePrompt, setActivePrompt] = useState<string | null>(null);
   const [openDetailsId, setOpenDetailsId] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(
-    () => !selectedCauses.some((cause) => cause.name.trim() && cause.url.trim()),
+    () => !!startOpen || !selectedCauses.some((cause) => cause.name.trim() && cause.url.trim()),
   );
   const selectedCount = selectedCauses.filter((cause) => cause.name.trim() && cause.url.trim()).length;
 
@@ -69,7 +83,7 @@ export function LaunchGoodCampaignSearch({ selectedCauses, onAdd, disabled }: Pr
     setOpenDetailsId(null);
   };
 
-  const searchPrompt = (prompt: (typeof STARTER_PROMPTS)[number]) => {
+  const searchPrompt = (prompt: { label: string; query: string }) => {
     setActivePrompt(prompt.query);
     setSearchText(prompt.query);
     setQuery(prompt.query);
@@ -104,10 +118,8 @@ export function LaunchGoodCampaignSearch({ selectedCauses, onAdd, disabled }: Pr
     <div className="rounded-2xl border border-accent/30 bg-card/70 p-4" data-testid="panel-launchgood-search">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="font-medium text-primary">Start with what mattered to them</p>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            Choose a starting point or search in your own words. These suggestions search active LaunchGood campaigns.
-          </p>
+          <p className="font-medium text-primary">{heading}</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{intro}</p>
         </div>
         {selectedCount > 0 && (
           <Button
@@ -123,7 +135,7 @@ export function LaunchGoodCampaignSearch({ selectedCauses, onAdd, disabled }: Pr
         )}
       </div>
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Suggested cause searches">
-        {STARTER_PROMPTS.map((prompt) => (
+        {prompts.map((prompt) => (
           <Button
             key={prompt.query}
             type="button"
@@ -157,7 +169,7 @@ export function LaunchGoodCampaignSearch({ selectedCauses, onAdd, disabled }: Pr
         <p className="mt-3 text-sm text-muted-foreground" role="status">Updating campaign search…</p>
       )}
       {!disabled && typedQuery.length < 2 && (
-        <p className="mt-2 text-xs text-muted-foreground">You can change the search or skip causes for now.</p>
+        <p className="mt-2 text-xs text-muted-foreground">You can change the search or skip this for now.</p>
       )}
       {hasVisibleQuery && results.isFetching && (
         <p className="mt-3 text-sm text-muted-foreground" role="status">Searching LaunchGood…</p>

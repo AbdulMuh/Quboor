@@ -39,6 +39,9 @@ export const memorialsTable = pgTable("memorials", {
   photoCropY: real("photo_crop_y").notNull().default(50),
   photoZoom: real("photo_zoom").notNull().default(1),
   causes: jsonb("causes").$type<MemorialCauseRecord[]>().notNull().default([]),
+  // Optional fundraiser for the funeral/burial costs (link-out only; shown in both modes).
+  burialFundName: text("burial_fund_name"),
+  burialFundUrl: text("burial_fund_url"),
   status: text("status").notNull().default("draft"),
   reviewNote: text("review_note"),
   creatorName: text("creator_name").notNull(),
