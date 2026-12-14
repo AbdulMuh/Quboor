@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type PointerEvent as RPointerEvent } from "react";
 import { Link, useLocation, useParams, useSearch } from "wouter";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, ImagePlus, Monitor, Plus, Smartphone, X } from "lucide-react";
+import { Check, HandHeart, ImagePlus, Monitor, Plus, Smartphone, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useGetCreatorSession,
@@ -27,7 +27,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -52,12 +51,15 @@ interface Form {
   photoCropY: number;
   photoZoom: number;
   causes: MemorialCause[];
+  burialFundName: string;
+  burialFundUrl: string;
 }
 
 const EMPTY: Form = {
   fullName: "", pronoun: "male", birthDate: "", birthYear: "", passingDate: "", passingYear: "",
   janazahAt: "", janazahLocationName: "", janazahMapUrl: "", extraJanazahNotes: "",
   relationship: "", tribute: "", photoUrl: null, photoCropX: 50, photoCropY: 50, photoZoom: 1, causes: [],
+  burialFundName: "", burialFundUrl: "",
 };
 
 function readLocalDraft(): Form {
@@ -84,6 +86,7 @@ function fromMemorial(m: Memorial): Form {
     janazahMapUrl: m.janazahMapUrl ?? "", extraJanazahNotes: m.extraJanazahNotes ?? "",
     relationship: m.relationship ?? "", tribute: m.tribute ?? "", photoUrl: m.photoUrl,
     photoCropX: m.photoCropX ?? 50, photoCropY: m.photoCropY ?? 50, photoZoom: m.photoZoom ?? 1, causes: m.causes ?? [],
+    burialFundName: m.burialFundName ?? "", burialFundUrl: m.burialFundUrl ?? "",
   };
 }
 
@@ -105,6 +108,8 @@ function toPayload(f: Form): MemorialUpdate {
     relationship: f.relationship.trim() || null, tribute: f.tribute.trim() || null,
     photoUrl: f.photoUrl, photoCropX: f.photoCropX, photoCropY: f.photoCropY, photoZoom: f.photoZoom,
     causes: f.causes.filter((c) => c.name.trim() && c.url.trim()).map((c) => ({ name: c.name.trim(), url: normUrl(c.url) })),
+    burialFundUrl: f.burialFundUrl.trim() ? normUrl(f.burialFundUrl) : null,
+    burialFundName: f.burialFundUrl.trim() ? f.burialFundName.trim() || null : null,
   };
 }
 
@@ -127,7 +132,7 @@ export default function CreatePage() {
   const [step, setStep] = useState(initialStep);
   const [dir, setDir] = useState(1);
   const [form, setForm] = useState<Form>(() => id ? EMPTY : readLocalDraft());
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error" | "blocked">("idle");
   const [publishError, setPublishError] = useState<string | null>(null);
   const [basicsAttempted, setBasicsAttempted] = useState(false);
 
@@ -185,19 +190,26 @@ export default function CreatePage() {
     }
   }, [form, id]);
 
-  const save = async (f: Form) => {
-    if (!id) return;
+  const save = async (f: Form): Promise<boolean> => {
+    if (!id) return false;
+    // A live page must keep its name and janazah location: hold the save until both are filled in again.
+    if (memorial.data?.status === "published" && (f.fullName.trim().length < 2 || !f.janazahLocationName.trim())) {
+      setSaveState("blocked");
+      return false;
+    }
     const payload = toPayload(f);
     const key = JSON.stringify(payload);
-    if (key === lastSaved.current) return;
+    if (key === lastSaved.current) return true;
     setSaveState("saving");
     try {
       const m = await mutateRef.current({ id, data: payload });
       lastSaved.current = key;
       qc.setQueryData(getGetMemorialQueryKey(id), m);
       setSaveState("saved");
+      return true;
     } catch {
       setSaveState("error");
+      return false;
     }
   };
   const saveRef = useRef(save);
@@ -231,6 +243,16 @@ export default function CreatePage() {
 
   const effectiveStep = step;
   const status = memorial.data?.status;
+  const isLive = !!id && status === "published";
+
+  // Live page: save now, then go back to it.
+  const finishEditing = async () => {
+    if (!id) return;
+    setBasicsAttempted(true);
+    if (missingBasics.length > 0) return;
+    if (timer.current) clearTimeout(timer.current);
+    if (await save(form)) navigate(`/memorial/${id}`);
+  };
   const isPublishing = createDraft.isPending || update.isPending || publish.isPending;
 
   const publishPage = async () => {
@@ -280,7 +302,7 @@ export default function CreatePage() {
     <div className="mx-auto max-w-6xl px-5 py-10 md:py-14">
       <div className="grid gap-10 md:grid-cols-[220px_1fr]">
         <aside>
-          <p className="text-[11px] uppercase tracking-[0.3em] text-accent">Create a memorial</p>
+          <p className="text-[11px] uppercase tracking-[0.3em] text-accent" data-testid="text-create-heading">{isLive ? "Edit memorial" : "Create a memorial"}</p>
           <ol className="mt-5 hidden space-y-1 md:block">
             {STEPS.map((s, i) => {
               const n = i + 1;
@@ -288,8 +310,8 @@ export default function CreatePage() {
               const active = n === effectiveStep;
               return (
                 <li key={s}>
-                  <button disabled={n > effectiveStep} onClick={() => go(n)} data-testid={`button-step-${n}`}
-                    className={cn("flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-sm transition-colors", active ? "text-primary" : "text-muted-foreground", n <= effectiveStep && "hover:bg-muted/60")}>
+                  <button disabled={n > effectiveStep && !isLive} onClick={() => go(n)} data-testid={`button-step-${n}`}
+                    className={cn("flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-sm transition-colors", active ? "text-primary" : "text-muted-foreground", (n <= effectiveStep || isLive) && "hover:bg-muted/60")}>
                     <span className={cn("grid h-7 w-7 place-items-center rounded-full border text-xs transition-all", active ? "border-primary bg-primary text-primary-foreground" : done ? "border-accent bg-accent/15 text-[hsl(30_70%_32%)]" : "border-border")}>
                       {done ? <Check className="h-3.5 w-3.5" /> : n}
                     </span>
@@ -305,7 +327,11 @@ export default function CreatePage() {
           <p className="mt-2 text-sm md:hidden">Step {effectiveStep} of {STEPS.length} · {STEPS[effectiveStep - 1]}</p>
           {id && authed && (
             <p className="mt-6 text-xs text-muted-foreground" data-testid="status-autosave">
-              {saveState === "saving" ? "Saving…" : saveState === "saved" ? "Draft saved" : saveState === "error" ? "Couldn't save — will retry" : "Saves as you write"}
+              {saveState === "saving" ? "Saving…"
+                : saveState === "saved" ? (isLive ? "Saved: the live page is updated" : "Draft saved")
+                : saveState === "error" ? "Couldn't save — will retry"
+                : saveState === "blocked" ? "Add their name and janazah location to save"
+                : isLive ? "Changes save to the live page as you write" : "Saves as you write"}
             </p>
           )}
         </aside>
@@ -332,13 +358,8 @@ export default function CreatePage() {
                     <Field label="Location · required">
                       <Input value={form.janazahLocationName} onChange={(e) => set("janazahLocationName", e.target.value)} placeholder="Masjid name or address" className="h-12 rounded-xl bg-card" aria-required="true" data-testid="input-janazah-location" />
                     </Field>
-                    <Field label="Map link (optional)" className="sm:col-span-2">
-                      <Input type="url" value={form.janazahMapUrl} onChange={(e) => set("janazahMapUrl", e.target.value)} onBlur={() => set("janazahMapUrl", normUrl(form.janazahMapUrl))} placeholder="https://maps.google.com/…" className="h-12 rounded-xl bg-card" data-testid="input-janazah-map" />
-                    </Field>
-                    <Field label="Extra janazah notes (optional)" className="sm:col-span-2">
-                      <Textarea value={form.extraJanazahNotes} maxLength={500} onChange={(e) => set("extraJanazahNotes", e.target.value)} placeholder="Entry, parking, or gathering details" className="min-h-24 rounded-xl bg-card" data-testid="input-janazah-notes" />
-                    </Field>
                   </div>
+                  <BurialFundFields form={form} set={set} />
                   {basicsAttempted && missingBasics.length > 0 && (
                     <p className="mt-4 text-sm text-destructive" role="alert" data-testid="text-required-intake-error">
                       Add {missingBasics.join(", ")} before continuing.
@@ -416,7 +437,7 @@ export default function CreatePage() {
                     <Row ok={!!form.fullName.trim()} label={form.fullName || "Full name"} />
                     <Row ok={!!form.janazahAt} label={formatJanazah(form.janazahAt) || "Janazah date and time"} optional />
                     <Row ok={!!form.janazahLocationName.trim()} label={form.janazahLocationName || "Janazah location"} />
-                    <Row ok={!!form.janazahMapUrl} label="Map link" optional />
+                    <Row ok={!!form.burialFundUrl.trim()} label={form.burialFundUrl.trim() ? `Burial fund: ${form.burialFundName.trim() || "link added"}` : "Fund for burial costs"} optional />
                     <Row ok={!!yr(form.passingDate, form.passingYear)} label="Year of passing" optional />
                     <Row ok={!!form.photoUrl} label="Photo" optional />
                     <Row ok={!!form.tribute.trim()} label="Tribute" optional />
@@ -447,7 +468,10 @@ export default function CreatePage() {
             <div className="mt-12 flex items-center justify-between border-t border-border pt-6">
               <button onClick={() => go(effectiveStep - 1)} disabled={effectiveStep === 1} className="rounded-full px-5 py-2.5 text-sm text-muted-foreground hover:text-foreground disabled:opacity-0" data-testid="button-back">Back</button>
               <div className="flex gap-2">
-                {id && <button onClick={() => { if (timer.current) clearTimeout(timer.current); save(form); }} className="rounded-full border border-border px-5 py-2.5 text-sm hover:bg-muted" data-testid="button-save">Save</button>}
+                {id && !isLive && <button onClick={() => { if (timer.current) clearTimeout(timer.current); save(form); }} className="rounded-full border border-border px-5 py-2.5 text-sm hover:bg-muted" data-testid="button-save">Save</button>}
+                {id && isLive && (
+                  <button onClick={finishEditing} disabled={missingBasics.length > 0} className="rounded-full border border-border px-5 py-2.5 text-sm hover:bg-muted disabled:opacity-50" data-testid="button-done-editing">Done</button>
+                )}
                 <button onClick={() => go(effectiveStep + 1)} className="rounded-full bg-primary px-7 py-2.5 text-sm text-primary-foreground" data-testid="button-next">
                   {effectiveStep === 4 && !form.causes.some((cause) => cause.name.trim() && cause.url.trim()) ? "Skip for now" : "Next"}
                 </button>
@@ -570,6 +594,77 @@ function PhotoStep({ form, set }: { form: Form; set: <K extends keyof Form>(k: K
   );
 }
 
+const BURIAL_PROMPTS = [
+  { label: "Janazah and burial costs", query: "burial" },
+  { label: "Funeral expenses", query: "funeral" },
+];
+
+function BurialFundFields({ form, set }: { form: Form; set: <K extends keyof Form>(k: K, v: Form[K]) => void }) {
+  const hasFund = !!form.burialFundUrl.trim();
+  const [open, setOpen] = useState(hasFund || !!form.burialFundName.trim());
+  useEffect(() => {
+    if (hasFund) setOpen(true); // an existing page's fund loads after the first render
+  }, [hasFund]);
+  if (!open) {
+    return (
+      <div className="mt-8 rounded-2xl border border-accent/50 bg-secondary/40 p-5" data-testid="card-burial-fund-prompt">
+        <p className="flex items-center gap-2 text-[11px] uppercase tracking-[0.3em] text-accent">
+          <HandHeart className="h-4 w-4" /> Optional
+        </p>
+        <p className="mt-2 font-display text-2xl text-primary">Raising money for the janazah or burial?</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Add the fundraiser and it shows near the top of the page, so people who want to help can give straight away.
+        </p>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm text-primary-foreground"
+          data-testid="button-add-burial-fund"
+        >
+          <Plus className="h-4 w-4" /> Add a burial costs fund
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-8 rounded-2xl border border-accent/50 bg-secondary/40 p-5" data-testid="panel-burial-fund">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="flex items-center gap-2 font-display text-2xl text-primary"><HandHeart className="h-5 w-5 text-accent" /> Funeral and burial costs</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+            Shown near the top of the page, in Funeral and Memorial mode. Visitors give on the fundraiser&rsquo;s site; Quboor never handles money.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => { set("burialFundName", ""); set("burialFundUrl", ""); setOpen(false); }}
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-muted-foreground hover:bg-muted hover:text-destructive"
+          aria-label="Remove burial fund"
+          data-testid="button-remove-burial-fund"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+      {!hasFund && (
+        <div className="mt-3">
+          <LaunchGoodCampaignSearch
+            selectedCauses={[]}
+            startOpen
+            prompts={BURIAL_PROMPTS}
+            heading="Find the family's fundraiser"
+            intro="Search active LaunchGood campaigns by name, or paste a link to any fundraiser below."
+            onAdd={(campaign) => { set("burialFundName", campaign.name); set("burialFundUrl", campaign.url); }}
+          />
+        </div>
+      )}
+      <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_1.3fr]">
+        <Input value={form.burialFundName} maxLength={120} onChange={(e) => set("burialFundName", e.target.value)} placeholder="Help with Amina's burial costs" className="h-11 rounded-xl bg-card" aria-label="Fund title" data-testid="input-burial-fund-name" />
+        <Input type="url" value={form.burialFundUrl} onChange={(e) => set("burialFundUrl", e.target.value)} onBlur={() => set("burialFundUrl", normUrl(form.burialFundUrl))} placeholder="https://www.launchgood.com/…" className="h-11 rounded-xl bg-card" aria-label="Fund link" data-testid="input-burial-fund-url" />
+      </div>
+    </div>
+  );
+}
+
 function PreviewStep({ form }: { form: Form }) {
   const [mode, setMode] = useState<"phone" | "web">("phone");
   const p = toPayload(form);
@@ -580,6 +675,7 @@ function PreviewStep({ form }: { form: Form }) {
     janazahAt: p.janazahAt ?? null, janazahLocationName: p.janazahLocationName ?? null,
     janazahMapUrl: p.janazahMapUrl ?? null, extraJanazahNotes: p.extraJanazahNotes ?? null,
     photoUrl: form.photoUrl, photoCropX: form.photoCropX, photoCropY: form.photoCropY, photoZoom: form.photoZoom, causes: p.causes ?? [], duaCount: 0,
+    burialFundName: p.burialFundName ?? null, burialFundUrl: p.burialFundUrl ?? null,
   };
   return (
     <StepFrame

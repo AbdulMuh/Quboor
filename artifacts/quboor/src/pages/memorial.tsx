@@ -11,6 +11,7 @@ import { MemorialView } from "@/components/memorial-view";
 import { DuaOverlay } from "@/components/dua-overlay";
 import { SharePanel } from "@/components/share-panel";
 import { ModeSwitchControl } from "@/components/mode-switch-control";
+import { OwnerEditLink } from "@/components/owner-edit-link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getDeviceId } from "@/lib/quboor";
 import { track } from "@/lib/track";
@@ -36,10 +37,11 @@ export default function MemorialPage() {
   return (
     <div className="relative min-h-[80dvh] overflow-hidden">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(60%_80%_at_50%_0%,hsl(33_82%_60%/.18),transparent)]" />
-      <div className="relative mx-auto max-w-6xl px-5 pt-6">
+      <div className="relative mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 pt-6">
         <Link href="/" data-testid="link-back-home" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary">
           <ArrowLeft className="h-4 w-4" /> All memorials
         </Link>
+        {memorial.data && <OwnerEditLink id={memorial.data.id} />}
       </div>
       {memorial.isLoading ? (
         <div className="flex flex-col items-center px-5 pt-16">

@@ -122,6 +122,12 @@ export const listPublishedMemorialsResponseCausesItemUrlMin = 1;
 
 export const listPublishedMemorialsResponseCausesMax = 3;
 
+export const listPublishedMemorialsResponseBurialFundNameMax = 120;
+
+export const listPublishedMemorialsResponseBurialFundUrlMax = 2000;
+
+
+export const listPublishedMemorialsResponseBurialFundUrlRegExp = new RegExp('^https?:/');
 
 
 export const ListPublishedMemorialsResponseItem = zod.object({
@@ -148,6 +154,8 @@ export const ListPublishedMemorialsResponseItem = zod.object({
   "name": zod.string().min(listPublishedMemorialsResponseCausesItemNameMin),
   "url": zod.string().min(listPublishedMemorialsResponseCausesItemUrlMin)
 })).max(listPublishedMemorialsResponseCausesMax),
+  "burialFundName": zod.string().max(listPublishedMemorialsResponseBurialFundNameMax).nullable(),
+  "burialFundUrl": zod.string().max(listPublishedMemorialsResponseBurialFundUrlMax).regex(listPublishedMemorialsResponseBurialFundUrlRegExp).nullable().describe('Fundraiser for the funeral/burial costs (link-out, e.g. LaunchGood). http(s) only.'),
   "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
   "reviewNote": zod.string().nullable(),
   "creatorName": zod.string(),
@@ -172,6 +180,12 @@ export const createMemorialDraftBodyCausesItemUrlMin = 1;
 
 export const createMemorialDraftBodyCausesMax = 3;
 
+export const createMemorialDraftBodyBurialFundNameMax = 120;
+
+export const createMemorialDraftBodyBurialFundUrlMax = 2000;
+
+
+export const createMemorialDraftBodyBurialFundUrlRegExp = new RegExp('^https?:/');
 
 
 export const CreateMemorialDraftBody = zod.object({
@@ -194,7 +208,9 @@ export const CreateMemorialDraftBody = zod.object({
   "causes": zod.array(zod.object({
   "name": zod.string().min(createMemorialDraftBodyCausesItemNameMin),
   "url": zod.string().min(createMemorialDraftBodyCausesItemUrlMin)
-})).max(createMemorialDraftBodyCausesMax).optional()
+})).max(createMemorialDraftBodyCausesMax).optional(),
+  "burialFundName": zod.string().max(createMemorialDraftBodyBurialFundNameMax).nullish(),
+  "burialFundUrl": zod.string().max(createMemorialDraftBodyBurialFundUrlMax).regex(createMemorialDraftBodyBurialFundUrlRegExp).nullish().describe('Fundraiser for the funeral/burial costs (link-out, e.g. LaunchGood). http(s) only.')
 })
 
 export const createMemorialDraftResponseJanazahAtRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$');
@@ -206,6 +222,12 @@ export const createMemorialDraftResponseCausesItemUrlMin = 1;
 
 export const createMemorialDraftResponseCausesMax = 3;
 
+export const createMemorialDraftResponseBurialFundNameMax = 120;
+
+export const createMemorialDraftResponseBurialFundUrlMax = 2000;
+
+
+export const createMemorialDraftResponseBurialFundUrlRegExp = new RegExp('^https?:/');
 
 
 export const CreateMemorialDraftResponse = zod.object({
@@ -232,6 +254,8 @@ export const CreateMemorialDraftResponse = zod.object({
   "name": zod.string().min(createMemorialDraftResponseCausesItemNameMin),
   "url": zod.string().min(createMemorialDraftResponseCausesItemUrlMin)
 })).max(createMemorialDraftResponseCausesMax),
+  "burialFundName": zod.string().max(createMemorialDraftResponseBurialFundNameMax).nullable(),
+  "burialFundUrl": zod.string().max(createMemorialDraftResponseBurialFundUrlMax).regex(createMemorialDraftResponseBurialFundUrlRegExp).nullable().describe('Fundraiser for the funeral/burial costs (link-out, e.g. LaunchGood). http(s) only.'),
   "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
   "reviewNote": zod.string().nullable(),
   "creatorName": zod.string(),
@@ -270,6 +294,12 @@ export const getMemorialResponseCausesItemUrlMin = 1;
 
 export const getMemorialResponseCausesMax = 3;
 
+export const getMemorialResponseBurialFundNameMax = 120;
+
+export const getMemorialResponseBurialFundUrlMax = 2000;
+
+
+export const getMemorialResponseBurialFundUrlRegExp = new RegExp('^https?:/');
 
 
 export const GetMemorialResponse = zod.object({
@@ -296,6 +326,8 @@ export const GetMemorialResponse = zod.object({
   "name": zod.string().min(getMemorialResponseCausesItemNameMin),
   "url": zod.string().min(getMemorialResponseCausesItemUrlMin)
 })).max(getMemorialResponseCausesMax),
+  "burialFundName": zod.string().max(getMemorialResponseBurialFundNameMax).nullable(),
+  "burialFundUrl": zod.string().max(getMemorialResponseBurialFundUrlMax).regex(getMemorialResponseBurialFundUrlRegExp).nullable().describe('Fundraiser for the funeral/burial costs (link-out, e.g. LaunchGood). http(s) only.'),
   "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
   "reviewNote": zod.string().nullable(),
   "creatorName": zod.string(),
@@ -323,6 +355,12 @@ export const updateMemorialBodyCausesItemUrlMin = 1;
 
 export const updateMemorialBodyCausesMax = 3;
 
+export const updateMemorialBodyBurialFundNameMax = 120;
+
+export const updateMemorialBodyBurialFundUrlMax = 2000;
+
+
+export const updateMemorialBodyBurialFundUrlRegExp = new RegExp('^https?:/');
 
 
 export const UpdateMemorialBody = zod.object({
@@ -345,7 +383,9 @@ export const UpdateMemorialBody = zod.object({
   "causes": zod.array(zod.object({
   "name": zod.string().min(updateMemorialBodyCausesItemNameMin),
   "url": zod.string().min(updateMemorialBodyCausesItemUrlMin)
-})).max(updateMemorialBodyCausesMax).optional()
+})).max(updateMemorialBodyCausesMax).optional(),
+  "burialFundName": zod.string().max(updateMemorialBodyBurialFundNameMax).nullish(),
+  "burialFundUrl": zod.string().max(updateMemorialBodyBurialFundUrlMax).regex(updateMemorialBodyBurialFundUrlRegExp).nullish().describe('Fundraiser for the funeral/burial costs (link-out, e.g. LaunchGood). http(s) only.')
 })
 
 export const updateMemorialResponseJanazahAtRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$');
@@ -357,6 +397,12 @@ export const updateMemorialResponseCausesItemUrlMin = 1;
 
 export const updateMemorialResponseCausesMax = 3;
 
+export const updateMemorialResponseBurialFundNameMax = 120;
+
+export const updateMemorialResponseBurialFundUrlMax = 2000;
+
+
+export const updateMemorialResponseBurialFundUrlRegExp = new RegExp('^https?:/');
 
 
 export const UpdateMemorialResponse = zod.object({
@@ -383,6 +429,8 @@ export const UpdateMemorialResponse = zod.object({
   "name": zod.string().min(updateMemorialResponseCausesItemNameMin),
   "url": zod.string().min(updateMemorialResponseCausesItemUrlMin)
 })).max(updateMemorialResponseCausesMax),
+  "burialFundName": zod.string().max(updateMemorialResponseBurialFundNameMax).nullable(),
+  "burialFundUrl": zod.string().max(updateMemorialResponseBurialFundUrlMax).regex(updateMemorialResponseBurialFundUrlRegExp).nullable().describe('Fundraiser for the funeral/burial costs (link-out, e.g. LaunchGood). http(s) only.'),
   "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
   "reviewNote": zod.string().nullable(),
   "creatorName": zod.string(),
@@ -421,6 +469,12 @@ export const publishMemorialResponseCausesItemUrlMin = 1;
 
 export const publishMemorialResponseCausesMax = 3;
 
+export const publishMemorialResponseBurialFundNameMax = 120;
+
+export const publishMemorialResponseBurialFundUrlMax = 2000;
+
+
+export const publishMemorialResponseBurialFundUrlRegExp = new RegExp('^https?:/');
 
 
 export const PublishMemorialResponse = zod.object({
@@ -447,6 +501,8 @@ export const PublishMemorialResponse = zod.object({
   "name": zod.string().min(publishMemorialResponseCausesItemNameMin),
   "url": zod.string().min(publishMemorialResponseCausesItemUrlMin)
 })).max(publishMemorialResponseCausesMax),
+  "burialFundName": zod.string().max(publishMemorialResponseBurialFundNameMax).nullable(),
+  "burialFundUrl": zod.string().max(publishMemorialResponseBurialFundUrlMax).regex(publishMemorialResponseBurialFundUrlRegExp).nullable().describe('Fundraiser for the funeral/burial costs (link-out, e.g. LaunchGood). http(s) only.'),
   "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
   "reviewNote": zod.string().nullable(),
   "creatorName": zod.string(),
@@ -475,6 +531,12 @@ export const switchMemorialModeResponseCausesItemUrlMin = 1;
 
 export const switchMemorialModeResponseCausesMax = 3;
 
+export const switchMemorialModeResponseBurialFundNameMax = 120;
+
+export const switchMemorialModeResponseBurialFundUrlMax = 2000;
+
+
+export const switchMemorialModeResponseBurialFundUrlRegExp = new RegExp('^https?:/');
 
 
 export const SwitchMemorialModeResponse = zod.object({
@@ -501,6 +563,8 @@ export const SwitchMemorialModeResponse = zod.object({
   "name": zod.string().min(switchMemorialModeResponseCausesItemNameMin),
   "url": zod.string().min(switchMemorialModeResponseCausesItemUrlMin)
 })).max(switchMemorialModeResponseCausesMax),
+  "burialFundName": zod.string().max(switchMemorialModeResponseBurialFundNameMax).nullable(),
+  "burialFundUrl": zod.string().max(switchMemorialModeResponseBurialFundUrlMax).regex(switchMemorialModeResponseBurialFundUrlRegExp).nullable().describe('Fundraiser for the funeral/burial costs (link-out, e.g. LaunchGood). http(s) only.'),
   "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
   "reviewNote": zod.string().nullable(),
   "creatorName": zod.string(),
@@ -637,6 +701,12 @@ export const listCreatorMemorialsResponseCausesItemUrlMin = 1;
 
 export const listCreatorMemorialsResponseCausesMax = 3;
 
+export const listCreatorMemorialsResponseBurialFundNameMax = 120;
+
+export const listCreatorMemorialsResponseBurialFundUrlMax = 2000;
+
+
+export const listCreatorMemorialsResponseBurialFundUrlRegExp = new RegExp('^https?:/');
 
 
 export const ListCreatorMemorialsResponseItem = zod.object({
@@ -663,6 +733,8 @@ export const ListCreatorMemorialsResponseItem = zod.object({
   "name": zod.string().min(listCreatorMemorialsResponseCausesItemNameMin),
   "url": zod.string().min(listCreatorMemorialsResponseCausesItemUrlMin)
 })).max(listCreatorMemorialsResponseCausesMax),
+  "burialFundName": zod.string().max(listCreatorMemorialsResponseBurialFundNameMax).nullable(),
+  "burialFundUrl": zod.string().max(listCreatorMemorialsResponseBurialFundUrlMax).regex(listCreatorMemorialsResponseBurialFundUrlRegExp).nullable().describe('Fundraiser for the funeral/burial costs (link-out, e.g. LaunchGood). http(s) only.'),
   "status": zod.enum(['draft', 'pending', 'published', 'changes_requested']),
   "reviewNote": zod.string().nullable(),
   "creatorName": zod.string(),

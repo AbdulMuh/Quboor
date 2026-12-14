@@ -16,8 +16,10 @@ Read this fully before making changes. It is the shared source of truth for both
 
 One page per person who has passed away, shared as one link.
 
-- **Funeral mode (days 0–3):** janazah time, location + map link, notes.
+- **Funeral mode (days 0–3):** janazah time, location + Directions. (The family map link and extra notes fields were
+  removed from Create and the page; the `janazahMapUrl`/`extraJanazahNotes` columns stay in the schema, unused.)
 - **Memorial mode (after):** photo, causes to give to in their name (LaunchGood campaigns), "Make dua for them". No public dua count.
+- **Burial fund (both modes, optional):** one fundraiser for the funeral/burial costs, shown as its own card above "Make dua".
 - **Nearby (graveside):** at a cemetery, see who is buried close by and be nudged to make dua for someone; the family is notified.
 - **Share card:** an auto-generated image with a QR code, replacing the manual screenshot people share on WhatsApp today.
 
@@ -147,7 +149,9 @@ are fixed), so **run `pnpm run e2e` locally before opening a PR.**
 - **What's covered:** create (signed out) → LaunchGood cause → sign in at Publish → share card; required fields; share
   card PNG size + OG tags; funeral page + Directions (Google/Apple); mode switch on the same link; server access control
   (stranger/anon get 404, no phone numbers returned); dua loop + give after Ameen; one dua per device/day; family bell gets
-  a visitor's dua; notifications private; no public dua count; no sideways scrolling at 390px.
+  a visitor's dua; notifications private; no public dua count; no sideways scrolling at 390px; burial fund (create via
+  LaunchGood, both modes, http(s) only, removable) and the "Get updates" placeholder; owner edits a live page (from the
+  page and My Memorials), required fields can't be blanked, visitors see no edit button.
 - **Placeholders (`test.fixme`):** home page has no browse/counts (remove `.fixme` once `home.tsx` is updated), and Nearby.
 - **When you change a flow, update its test in the same PR.** Target `data-testid`s, not text or CSS. New demo-path
   features get a test before the feature freeze.
@@ -168,7 +172,7 @@ are fixed), so **run `pnpm run e2e` locally before opening a PR.**
 
 Defined in `lib/db/src/schema/`.
 
-- **memorials:** id, slug, fullName, pronoun, mode (`funeral` | `memorial`, new drafts start `funeral`), birthYear/passingYear, birthDate/passingDate, **janazahAt (text, wall-clock `YYYY-MM-DDTHH:mm`, no timezone; never convert it)**, janazahLocationName, janazahMapUrl, extraJanazahNotes, relationship, tribute, photoUrl + photoCropX/Y + photoZoom, causes (JSON, max 3), status (`draft` | `published`; `pending`/`changes_requested` are legacy), reviewNote (legacy), creatorName, creatorEmail (= owner id), duaCount, createdAt/updatedAt/publishedAt. **Nearby:** nearbyOptIn (default false), cemeteryId, burialSection, burialRow, burialPlot.
+- **memorials:** id, slug, fullName, pronoun, mode (`funeral` | `memorial`, new drafts start `funeral`), birthYear/passingYear, birthDate/passingDate, **janazahAt (text, wall-clock `YYYY-MM-DDTHH:mm`, no timezone; never convert it)**, janazahLocationName, janazahMapUrl, extraJanazahNotes, relationship, tribute, photoUrl + photoCropX/Y + photoZoom, causes (JSON, max 3), **burialFundName/burialFundUrl** (optional fundraiser for funeral costs; URL must be http(s), checked by the server), status (`draft` | `published`; `pending`/`changes_requested` are legacy), reviewNote (legacy), creatorName, creatorEmail (= owner id), duaCount, createdAt/updatedAt/publishedAt. **Nearby:** nearbyOptIn (default false), cemeteryId, burialSection, burialRow, burialPlot.
 - **dua_logs:** id, memorialId, deviceId, duaDate, source (`page` | `nearby`), createdAt. Unique on (memorialId, deviceId, duaDate).
 - **cemeteries:** id, googlePlaceId?, name, address?, lat, lng, isDemoData.
 - **notifications:** id, memorialId, type (`dua_live` | `dua_summary`), count, source (`page` | `nearby`, latest dua), periodStart, periodEnd (summaries: time of the latest dua), readAt, createdAt. One summary row per page per UTC day (partial unique index). Written by `lib/notifications.ts` on every counted dua.
@@ -201,7 +205,17 @@ Legend: ✅ built · 🟡 partly · ⬜ not built.
 - **Funeral → Memorial:** manual, owner only, one way, same link. Funeral details hide; causes show.
 - **Access control (server-enforced):** only the owner edits, publishes, switches, deletes or sees an unpublished page. Everyone else gets 404. Never rely on the UI hiding a button.
 - **Sharing (culturally central):** the **card image with its QR code** is what families forward on WhatsApp, not just a link. "Share card" (`components/share-panel.tsx`) attaches the PNG (`/api/share/:id/card.png`) through the Web Share API with the message and link as its caption; the PNG is fetched when the panel mounts because iOS only opens the share sheet directly from a tap. Where files can't be shared (desktop, or `http` during LAN testing), it saves the card and opens WhatsApp (`wa.me`) with the message. Funeral messages carry the janazah time and place. Keep the card the primary action.
-- **Directions:** the janazah location shows a "Directions" button: Apple Maps on iPhone/iPad, Google Maps elsewhere (`directionsUrl()` in `lib/quboor.ts`, both https). A family-supplied map link still shows beside it.
+- **Directions:** the janazah location shows a "Directions" button: Apple Maps on iPhone/iPad, Google Maps elsewhere (`directionsUrl()` in `lib/quboor.ts`, both https).
+- **Editing a live page:** the owner sees "Edit page" on the page (`components/owner-edit-link.tsx`) and on My Memorials;
+  both open `/create/:id`. For a published page every step is reachable, edits autosave straight to the live page, a
+  save that would drop the name or janazah location is held back, and "Done" returns to the page. The server still
+  enforces ownership on every PATCH.
+- **Burial fund:** optional, offered as its own card in step 1 of Create ("Raising money for the janazah or burial?"): search LaunchGood
+  (burial/funeral prompts) or paste any http(s) fundraiser link. Shown in **both** modes as a card above "Make dua"
+  ("Contribute in his/her name", "Opens <host>"). Link-out only; clicks log `expenses_clicked` (source = page mode). Clearing the URL removes it.
+- **Get updates (placeholder):** funeral pages show a quiet "Get updates" link under the janazah details that says honestly
+  that update alerts are coming soon and the link always shows the latest details. No contact is collected. The real
+  feature is on the roadmap (needs a messaging channel + privacy review).
 - **Links:** every external link (causes, map) must be `http(s)`; open in a new tab with `rel="noopener noreferrer"`.
 - **Privacy:** phone numbers are never stored or returned (digest only). Burial place is public only with Nearby opt-in. Pages are reachable by link/QR (and Nearby, if opted in) only; there is no public list.
 
@@ -219,7 +233,7 @@ Keep it simple: a few SQL queries or one `/admin/metrics` page. No third-party a
 
 ## Repo ownership (avoid conflicts)
 
-- **Engineer A (family side):** `pages/create.tsx`, `my-memorials.tsx`, `components/sign-in-panel.tsx`, `share-panel.tsx`, `mode-switch-control.tsx`, `launchgood-campaign-search.tsx`; API `routes/auth.ts`, `share.ts`, `launchgood.ts`, `lib/launchgood.ts`
+- **Engineer A (family side):** `pages/create.tsx`, `my-memorials.tsx`, `components/owner-edit-link.tsx`, `components/sign-in-panel.tsx`, `share-panel.tsx`, `mode-switch-control.tsx`, `launchgood-campaign-search.tsx`; API `routes/auth.ts`, `share.ts`, `launchgood.ts`, `lib/launchgood.ts`
 - **Engineer B (visitor side):** `pages/home.tsx`, `memorial.tsx`, `components/dua-overlay.tsx`, `memorial-view.tsx`, Nearby page (new); API `lib/events.ts`, nearby/metrics routes. (Notifications were built on the family side in Wave 2: `lib/notifications.ts`, `routes/notifications.ts`, `components/notification-bell.tsx`.)
 - **Shared (one person at a time, announce first):** `lib/db/src/schema/*`, `lib/api-spec/openapi.yaml` (+ regenerated `lib/api-zod`, `lib/api-client-react`), `artifacts/api-server/src/lib/seed.ts`, `routes/memorials.ts`, `artifacts/quboor/src/index.css`, `App.tsx`, this file
 
@@ -317,6 +331,7 @@ publish → share page/card → dua (nearby) → one-per-day → switch mode →
 | Event logging (server) / client `track()` calls | ✅ / 🟡 (page_started, page_viewed, cause_clicked) |
 | Rate limits (sign-in, dua, events) | ✅ (in-memory) |
 | One-command seed reset | ✅ |
+| Burial fund card (both modes) + "Get updates" placeholder | ✅ (branch `burial-fund`; e2e 09) |
 | Full path on two phones (deployed) | ⬜ |
 | Design tokens match palette | ⬜ |
 
@@ -336,11 +351,10 @@ publish → share page/card → dua (nearby) → one-per-day → switch mode →
   can turn it off for their page, calm wording with no guilt or streaks. Needs a real messaging channel (WhatsApp Business /
   SMS / email / push) and storing a contact for subscribers, so it needs a privacy review first. Not for the MVP; one line on the roadmap slide.
 
+- **Subscribe: today it's a placeholder** ("Get updates" on funeral pages explains alerts are coming soon). Replace it
+  with the real opt-in once a channel is chosen; keep the `button-get-updates` test id.
 - **Subscribe also covers schedule changes:** a janazah time set or moved later, a burial time, or a later memorial
   service (e.g. a gathering or Quran khatm). Needs a "service/event" concept on the page (time + place), not just janazah.
-- **Featured burial/funeral campaign.** Let the family mark one LaunchGood campaign (e.g. the deceased's burial or funeral
-  costs) as featured: shown front and center on the page (in Funeral mode too), linked out. Needs a `featured` flag on a
-  cause (contract change) or "first cause is featured".
 - **Google Places for janazah and burial locations.** Autocomplete the masjid and the cemetery (server-side, API key in
   secrets), storing place id + coordinates for exact directions and for Nearby. Needs a Google key and probably a dependency.
 - **Janazah time relative to prayer times** ("after Dhuhr", "after Jumu'ah"). Most janazahs are announced this way.

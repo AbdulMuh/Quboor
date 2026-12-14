@@ -868,6 +868,8 @@ components:
         - photoCropY
         - photoZoom
         - causes
+        - burialFundName
+        - burialFundUrl
         - status
         - reviewNote
         - creatorName
@@ -925,6 +927,14 @@ components:
           maxItems: 3
           items:
             $ref: "#/components/schemas/MemorialCause"
+        burialFundName:
+          type: ["string", "null"]
+          maxLength: 120
+        burialFundUrl:
+          type: ["string", "null"]
+          pattern: "^https?://"
+          maxLength: 2000
+          description: Fundraiser for the funeral/burial costs (link-out, e.g. LaunchGood). http(s) only.
         status:
           type: string
           enum: [draft, pending, published, changes_requested]
@@ -990,6 +1000,14 @@ components:
           maxItems: 3
           items:
             $ref: "#/components/schemas/MemorialCause"
+        burialFundName:
+          type: ["string", "null"]
+          maxLength: 120
+        burialFundUrl:
+          type: ["string", "null"]
+          pattern: "^https?://"
+          maxLength: 2000
+          description: Fundraiser for the funeral/burial costs (link-out, e.g. LaunchGood). http(s) only.
 
     MemorialUpdate:
       type: object
@@ -1035,6 +1053,14 @@ components:
           maxItems: 3
           items:
             $ref: "#/components/schemas/MemorialCause"
+        burialFundName:
+          type: ["string", "null"]
+          maxLength: 120
+        burialFundUrl:
+          type: ["string", "null"]
+          pattern: "^https?://"
+          maxLength: 2000
+          description: Fundraiser for the funeral/burial costs (link-out, e.g. LaunchGood). http(s) only.
 
     MakeDuaInput:
       type: object

@@ -44,4 +44,16 @@ export interface MemorialInput {
   photoZoom?: number;
   /** @maxItems 3 */
   causes?: MemorialCause[];
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  burialFundName?: string | null;
+  /**
+     * Fundraiser for the funeral/burial costs (link-out, e.g. LaunchGood). http(s) only.
+     * @maxLength 2000
+     * @nullable
+     * @pattern ^https?://
+     */
+  burialFundUrl?: string | null;
 }

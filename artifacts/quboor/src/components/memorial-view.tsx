@@ -1,5 +1,6 @@
 import type { Memorial } from "@workspace/api-client-react";
-import { ArrowUpRight, CalendarDays, MapPin, Navigation } from "lucide-react";
+import { useState } from "react";
+import { ArrowUpRight, BellRing, CalendarDays, HandHeart, MapPin, Navigation } from "lucide-react";
 import { motion } from "framer-motion";
 import { Portrait } from "@/components/portrait";
 import { cn } from "@/lib/utils";
@@ -11,6 +12,7 @@ type ViewData = Pick<
    | "fullName" | "pronoun" | "mode" | "birthYear" | "passingYear" | "birthDate" | "passingDate"
    | "janazahAt" | "janazahLocationName" | "janazahMapUrl" | "extraJanazahNotes"
    | "tribute" | "photoUrl" | "photoCropX" | "photoCropY" | "photoZoom" | "causes" | "duaCount" | "relationship"
+   | "burialFundName" | "burialFundUrl"
 >;
 
 interface Props {
@@ -29,8 +31,10 @@ export function MemorialView({ m, memorialId, compact, onDua, prayedToday, previ
   const causes = m.causes.filter((c) => c.name);
   const janazahAt = formatJanazah(m.janazahAt);
   const hasJanazahDetails = m.mode === "funeral"
-    && !!(janazahAt || m.janazahLocationName || m.janazahMapUrl || m.extraJanazahNotes);
+    && !!(janazahAt || m.janazahLocationName);
   const causesVisible = m.mode === "memorial" && causes.length > 0;
+  const burialFundUrl = /^https?:\/\//i.test(m.burialFundUrl ?? "") ? m.burialFundUrl : null;
+  const [updatesOpen, setUpdatesOpen] = useState(false);
   return (
     <div className={cn("relative mx-auto flex w-full flex-col items-center text-center", compact ? "px-5 pb-8 pt-8" : "max-w-xl px-5 pb-16 pt-10 md:pt-16")}>
       <motion.div
@@ -92,13 +96,56 @@ export function MemorialView({ m, memorialId, compact, onDua, prayedToday, previ
                 <Navigation className="h-3.5 w-3.5" /> Directions
               </a>
             )}
-            {m.janazahMapUrl && (
-              <a href={preview ? undefined : m.janazahMapUrl} target="_blank" rel="noopener noreferrer" className="ml-3 inline-flex items-center gap-1 text-primary underline underline-offset-4" data-testid="link-janazah-map">
-                Map link from family <ArrowUpRight className="h-3.5 w-3.5" />
-              </a>
-            )}
-            {m.extraJanazahNotes && <p className="pl-7 text-muted-foreground" data-testid="text-janazah-notes">{m.extraJanazahNotes}</p>}
           </div>
+          {/* Subscribe (roadmap): an honest placeholder until there is a real messaging channel. */}
+          <div className="mt-4 border-t border-border/60 pt-3">
+            <button
+              type="button"
+              onClick={() => setUpdatesOpen((open) => !open)}
+              aria-expanded={updatesOpen}
+              className="inline-flex items-center gap-1.5 text-sm text-primary underline-offset-4 hover:underline"
+              data-testid="button-get-updates"
+            >
+              <BellRing className="h-3.5 w-3.5 text-accent" /> Get updates
+            </button>
+            {updatesOpen && (
+              <p className="mt-2 text-sm text-muted-foreground" data-testid="text-get-updates">
+                Update alerts are coming soon. Until then, keep this link: it always shows the latest time and place,
+                and anything the family adds later.
+              </p>
+            )}
+          </div>
+        </section>
+      )}
+
+      {burialFundUrl && (
+        <section
+          className="mt-6 w-full rounded-2xl border border-accent/50 bg-secondary/40 p-5 text-left"
+          aria-labelledby="burial-fund-heading"
+          data-testid="section-burial-fund"
+        >
+          <p className="flex items-center gap-2 text-[11px] uppercase tracking-[0.3em] text-accent">
+            <HandHeart className="h-4 w-4" /> Funeral and burial costs
+          </p>
+          <h2 id="burial-fund-heading" className="mt-2 font-display text-2xl text-primary" data-testid="text-burial-fund-name">
+            {m.burialFundName?.trim() || `Help with ${his(m.pronoun)} janazah and burial`}
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            The family has shared a fund for {his(m.pronoun)} funeral costs. Giving is optional and happens on the fundraiser&rsquo;s site.
+          </p>
+          <a
+            href={preview ? undefined : burialFundUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => {
+              if (!preview && memorialId) track("expenses_clicked", { memorialId, source: m.mode });
+            }}
+            className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2.5 text-sm text-primary-foreground"
+            data-testid="link-burial-fund"
+          >
+            Contribute in {his(m.pronoun)} name <ArrowUpRight className="h-3.5 w-3.5" />
+          </a>
+          <p className="mt-2 text-xs text-muted-foreground" data-testid="text-burial-fund-host">Opens {hostOf(burialFundUrl)}</p>
         </section>
       )}
 
@@ -145,4 +192,12 @@ export function MemorialView({ m, memorialId, compact, onDua, prayedToday, previ
 
     </div>
   );
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "an external site";
+  }
 }
