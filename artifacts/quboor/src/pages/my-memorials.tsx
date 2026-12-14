@@ -184,7 +184,7 @@ function Dashboard({ name }: { name: string }) {
                     )}
                     {m.status === "published" && (
                       <>
-                        <Link href={`/create/${m.id}?step=4`} className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm hover:bg-muted" data-testid={`link-edit-causes-${m.id}`}><PenLine className="h-3.5 w-3.5" /> Edit causes</Link>
+                        <Link href={`/create/${m.id}`} className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm hover:bg-muted" data-testid={`link-edit-page-${m.id}`}><PenLine className="h-3.5 w-3.5" /> Edit page</Link>
                         <Link href={`/memorial/${m.id}`} className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm text-primary-foreground" data-testid={`link-view-${m.id}`}><ExternalLink className="h-3.5 w-3.5" /> View live page</Link>
                         <button onClick={() => copy(m.id)} className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm hover:bg-muted" data-testid={`button-copy-${m.id}`}><Copy className="h-3.5 w-3.5" /> Copy share link</button>
                       </>

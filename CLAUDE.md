@@ -150,7 +150,8 @@ are fixed), so **run `pnpm run e2e` locally before opening a PR.**
   card PNG size + OG tags; funeral page + Directions (Google/Apple); mode switch on the same link; server access control
   (stranger/anon get 404, no phone numbers returned); dua loop + give after Ameen; one dua per device/day; family bell gets
   a visitor's dua; notifications private; no public dua count; no sideways scrolling at 390px; burial fund (create via
-  LaunchGood, both modes, http(s) only, removable) and the "Get updates" placeholder.
+  LaunchGood, both modes, http(s) only, removable) and the "Get updates" placeholder; owner edits a live page (from the
+  page and My Memorials), required fields can't be blanked, visitors see no edit button.
 - **Placeholders (`test.fixme`):** home page has no browse/counts (remove `.fixme` once `home.tsx` is updated), and Nearby.
 - **When you change a flow, update its test in the same PR.** Target `data-testid`s, not text or CSS. New demo-path
   features get a test before the feature freeze.
@@ -205,6 +206,10 @@ Legend: ✅ built · 🟡 partly · ⬜ not built.
 - **Access control (server-enforced):** only the owner edits, publishes, switches, deletes or sees an unpublished page. Everyone else gets 404. Never rely on the UI hiding a button.
 - **Sharing (culturally central):** the **card image with its QR code** is what families forward on WhatsApp, not just a link. "Share card" (`components/share-panel.tsx`) attaches the PNG (`/api/share/:id/card.png`) through the Web Share API with the message and link as its caption; the PNG is fetched when the panel mounts because iOS only opens the share sheet directly from a tap. Where files can't be shared (desktop, or `http` during LAN testing), it saves the card and opens WhatsApp (`wa.me`) with the message. Funeral messages carry the janazah time and place. Keep the card the primary action.
 - **Directions:** the janazah location shows a "Directions" button: Apple Maps on iPhone/iPad, Google Maps elsewhere (`directionsUrl()` in `lib/quboor.ts`, both https).
+- **Editing a live page:** the owner sees "Edit page" on the page (`components/owner-edit-link.tsx`) and on My Memorials;
+  both open `/create/:id`. For a published page every step is reachable, edits autosave straight to the live page, a
+  save that would drop the name or janazah location is held back, and "Done" returns to the page. The server still
+  enforces ownership on every PATCH.
 - **Burial fund:** optional, offered as its own card in step 1 of Create ("Raising money for the janazah or burial?"): search LaunchGood
   (burial/funeral prompts) or paste any http(s) fundraiser link. Shown in **both** modes as a card above "Make dua"
   ("Contribute in his/her name", "Opens <host>"). Link-out only; clicks log `expenses_clicked` (source = page mode). Clearing the URL removes it.
@@ -228,7 +233,7 @@ Keep it simple: a few SQL queries or one `/admin/metrics` page. No third-party a
 
 ## Repo ownership (avoid conflicts)
 
-- **Engineer A (family side):** `pages/create.tsx`, `my-memorials.tsx`, `components/sign-in-panel.tsx`, `share-panel.tsx`, `mode-switch-control.tsx`, `launchgood-campaign-search.tsx`; API `routes/auth.ts`, `share.ts`, `launchgood.ts`, `lib/launchgood.ts`
+- **Engineer A (family side):** `pages/create.tsx`, `my-memorials.tsx`, `components/owner-edit-link.tsx`, `components/sign-in-panel.tsx`, `share-panel.tsx`, `mode-switch-control.tsx`, `launchgood-campaign-search.tsx`; API `routes/auth.ts`, `share.ts`, `launchgood.ts`, `lib/launchgood.ts`
 - **Engineer B (visitor side):** `pages/home.tsx`, `memorial.tsx`, `components/dua-overlay.tsx`, `memorial-view.tsx`, Nearby page (new); API `lib/events.ts`, nearby/metrics routes. (Notifications were built on the family side in Wave 2: `lib/notifications.ts`, `routes/notifications.ts`, `components/notification-bell.tsx`.)
 - **Shared (one person at a time, announce first):** `lib/db/src/schema/*`, `lib/api-spec/openapi.yaml` (+ regenerated `lib/api-zod`, `lib/api-client-react`), `artifacts/api-server/src/lib/seed.ts`, `routes/memorials.ts`, `artifacts/quboor/src/index.css`, `App.tsx`, this file
 

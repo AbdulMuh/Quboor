@@ -132,7 +132,7 @@ export default function CreatePage() {
   const [step, setStep] = useState(initialStep);
   const [dir, setDir] = useState(1);
   const [form, setForm] = useState<Form>(() => id ? EMPTY : readLocalDraft());
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error" | "blocked">("idle");
   const [publishError, setPublishError] = useState<string | null>(null);
   const [basicsAttempted, setBasicsAttempted] = useState(false);
 
@@ -190,19 +190,26 @@ export default function CreatePage() {
     }
   }, [form, id]);
 
-  const save = async (f: Form) => {
-    if (!id) return;
+  const save = async (f: Form): Promise<boolean> => {
+    if (!id) return false;
+    // A live page must keep its name and janazah location: hold the save until both are filled in again.
+    if (memorial.data?.status === "published" && (f.fullName.trim().length < 2 || !f.janazahLocationName.trim())) {
+      setSaveState("blocked");
+      return false;
+    }
     const payload = toPayload(f);
     const key = JSON.stringify(payload);
-    if (key === lastSaved.current) return;
+    if (key === lastSaved.current) return true;
     setSaveState("saving");
     try {
       const m = await mutateRef.current({ id, data: payload });
       lastSaved.current = key;
       qc.setQueryData(getGetMemorialQueryKey(id), m);
       setSaveState("saved");
+      return true;
     } catch {
       setSaveState("error");
+      return false;
     }
   };
   const saveRef = useRef(save);
@@ -236,6 +243,16 @@ export default function CreatePage() {
 
   const effectiveStep = step;
   const status = memorial.data?.status;
+  const isLive = !!id && status === "published";
+
+  // Live page: save now, then go back to it.
+  const finishEditing = async () => {
+    if (!id) return;
+    setBasicsAttempted(true);
+    if (missingBasics.length > 0) return;
+    if (timer.current) clearTimeout(timer.current);
+    if (await save(form)) navigate(`/memorial/${id}`);
+  };
   const isPublishing = createDraft.isPending || update.isPending || publish.isPending;
 
   const publishPage = async () => {
@@ -285,7 +302,7 @@ export default function CreatePage() {
     <div className="mx-auto max-w-6xl px-5 py-10 md:py-14">
       <div className="grid gap-10 md:grid-cols-[220px_1fr]">
         <aside>
-          <p className="text-[11px] uppercase tracking-[0.3em] text-accent">Create a memorial</p>
+          <p className="text-[11px] uppercase tracking-[0.3em] text-accent" data-testid="text-create-heading">{isLive ? "Edit memorial" : "Create a memorial"}</p>
           <ol className="mt-5 hidden space-y-1 md:block">
             {STEPS.map((s, i) => {
               const n = i + 1;
@@ -293,8 +310,8 @@ export default function CreatePage() {
               const active = n === effectiveStep;
               return (
                 <li key={s}>
-                  <button disabled={n > effectiveStep} onClick={() => go(n)} data-testid={`button-step-${n}`}
-                    className={cn("flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-sm transition-colors", active ? "text-primary" : "text-muted-foreground", n <= effectiveStep && "hover:bg-muted/60")}>
+                  <button disabled={n > effectiveStep && !isLive} onClick={() => go(n)} data-testid={`button-step-${n}`}
+                    className={cn("flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-sm transition-colors", active ? "text-primary" : "text-muted-foreground", (n <= effectiveStep || isLive) && "hover:bg-muted/60")}>
                     <span className={cn("grid h-7 w-7 place-items-center rounded-full border text-xs transition-all", active ? "border-primary bg-primary text-primary-foreground" : done ? "border-accent bg-accent/15 text-[hsl(30_70%_32%)]" : "border-border")}>
                       {done ? <Check className="h-3.5 w-3.5" /> : n}
                     </span>
@@ -310,7 +327,11 @@ export default function CreatePage() {
           <p className="mt-2 text-sm md:hidden">Step {effectiveStep} of {STEPS.length} · {STEPS[effectiveStep - 1]}</p>
           {id && authed && (
             <p className="mt-6 text-xs text-muted-foreground" data-testid="status-autosave">
-              {saveState === "saving" ? "Saving…" : saveState === "saved" ? "Draft saved" : saveState === "error" ? "Couldn't save — will retry" : "Saves as you write"}
+              {saveState === "saving" ? "Saving…"
+                : saveState === "saved" ? (isLive ? "Saved: the live page is updated" : "Draft saved")
+                : saveState === "error" ? "Couldn't save — will retry"
+                : saveState === "blocked" ? "Add their name and janazah location to save"
+                : isLive ? "Changes save to the live page as you write" : "Saves as you write"}
             </p>
           )}
         </aside>
@@ -447,7 +468,10 @@ export default function CreatePage() {
             <div className="mt-12 flex items-center justify-between border-t border-border pt-6">
               <button onClick={() => go(effectiveStep - 1)} disabled={effectiveStep === 1} className="rounded-full px-5 py-2.5 text-sm text-muted-foreground hover:text-foreground disabled:opacity-0" data-testid="button-back">Back</button>
               <div className="flex gap-2">
-                {id && <button onClick={() => { if (timer.current) clearTimeout(timer.current); save(form); }} className="rounded-full border border-border px-5 py-2.5 text-sm hover:bg-muted" data-testid="button-save">Save</button>}
+                {id && !isLive && <button onClick={() => { if (timer.current) clearTimeout(timer.current); save(form); }} className="rounded-full border border-border px-5 py-2.5 text-sm hover:bg-muted" data-testid="button-save">Save</button>}
+                {id && isLive && (
+                  <button onClick={finishEditing} disabled={missingBasics.length > 0} className="rounded-full border border-border px-5 py-2.5 text-sm hover:bg-muted disabled:opacity-50" data-testid="button-done-editing">Done</button>
+                )}
                 <button onClick={() => go(effectiveStep + 1)} className="rounded-full bg-primary px-7 py-2.5 text-sm text-primary-foreground" data-testid="button-next">
                   {effectiveStep === 4 && !form.causes.some((cause) => cause.name.trim() && cause.url.trim()) ? "Skip for now" : "Next"}
                 </button>
