@@ -151,8 +151,9 @@ are fixed), so **run `pnpm run e2e` locally before opening a PR.**
   (stranger/anon get 404, no phone numbers returned); dua loop + give after Ameen; one dua per device/day; family bell gets
   a visitor's dua; notifications private; no public dua count; no sideways scrolling at 390px; burial fund (create via
   LaunchGood, both modes, http(s) only, removable) and the "Get updates" placeholder; owner edits a live page (from the
-  page and My Memorials), required fields can't be blanked, visitors see no edit button.
-- **Placeholders (`test.fixme`):** home page has no browse/counts (remove `.fixme` once `home.tsx` is updated), and Nearby.
+  page and My Memorials), required fields can't be blanked, visitors see no edit button; home page has no browse/counts,
+  and its "Near you" placeholders (janazah Directions, cemetery note) and "Start a page" all work.
+- **Placeholders (`test.fixme`):** Nearby.
 - **When you change a flow, update its test in the same PR.** Target `data-testid`s, not text or CSS. New demo-path
   features get a test before the feature freeze.
 
@@ -337,8 +338,9 @@ publish → share page/card → dua (nearby) → one-per-day → switch mode →
 
 ### Known gaps and risks
 
-- **Home page still lists memorials** ("Browse memorials", "Browse by name") and shows a published-memorials count (`pages/home.tsx`,
-  Engineer B's file). Both go against "no browsing, no public numbers"; replace with an explainer + "Start a page".
+- **Home page "Near you" is placeholder demo data** (`pages/home.tsx`): the janazah list is a static `DEMO_JANAZAHS` (fictional,
+  labelled "Demo data", Directions only), and "I'm at a cemetery" shows a note instead of linking. Point that button at `/nearby`
+  once the Nearby route exists.
 - Fixed demo code means anyone can sign in as any phone number. Demo only; never launch with it.
 - Rate limits and device ids are in-memory/client-side: fine for one instance and a demo.
 - Existing databases need `pnpm --filter @workspace/db run push` for the new columns/tables (additive). A DB that was ever pushed from `claude-wave1` also has `users`/`memorial_managers`/`manager_invites`; drizzle will offer to drop them. That's fine, they're unused.
@@ -357,6 +359,9 @@ publish → share page/card → dua (nearby) → one-per-day → switch mode →
   service (e.g. a gathering or Quran khatm). Needs a "service/event" concept on the page (time + place), not just janazah.
 - **Google Places for janazah and burial locations.** Autocomplete the masjid and the cemetery (server-side, API key in
   secrets), storing place id + coordinates for exact directions and for Nearby. Needs a Google key and probably a dependency.
+- **Janazahs near you.** A real version of the home page's placeholder list: upcoming janazahs (Funeral mode, time set) that
+  the family opted in to list, by location. Name, time and masjid only. Needs an opt-in flag, an API route and Google Places
+  for location.
 - **Janazah time relative to prayer times** ("after Dhuhr", "after Jumu'ah"). Most janazahs are announced this way.
   Idea that stays simple: a toggle between "exact time" and "after [prayer] on [date]", stored as text and shown as-is;
   optionally resolve to a clock time from the masjid's coordinates with a prayer-times calculation. Avoid a clunky picker.

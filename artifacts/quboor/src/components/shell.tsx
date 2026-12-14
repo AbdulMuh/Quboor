@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { NotificationBell } from "@/components/notification-bell";
 
 const NAV = [
-  { href: "/", label: "Remember" },
+  { href: "/", label: "Home" },
   { href: "/my-memorials", label: "My memorials" },
   { href: "/create", label: "Create" },
 ];

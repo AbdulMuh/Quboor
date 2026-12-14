@@ -10,12 +10,23 @@ test("a memorial page shows no public dua count", async ({ page }) => {
 });
 
 // Product rule: no browsing strangers' memorials and no "N memorials" stats on the home page.
-// pages/home.tsx still has both (Engineer B's file). Remove `.fixme` once it's updated.
-test.fixme("the home page lists no memorials and no counts", async ({ page }) => {
+test("the home page lists no memorials and no counts", async ({ page }) => {
   await page.goto("/");
+  await expect(page.getByTestId("section-near-you")).toBeVisible();
   await expect(page.getByTestId("link-hero-browse")).toHaveCount(0);
   await expect(page.getByTestId("text-published-count")).toHaveCount(0);
   await expect(page.locator('[data-testid^="card-memorial-"]')).toHaveCount(0);
+});
+
+// The "Near you" janazahs are placeholder demo data; judges click around, so nothing may dead-end.
+test("home page: start a page, janazah directions, and the cemetery button all work", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("row-janazah-0").click();
+  await expect(page.getByTestId("link-janazah-directions-0")).toHaveAttribute("href", /^https:\/\/(maps\.apple\.com|www\.google\.com\/maps)\//);
+  await page.getByTestId("link-home-nearby").click();
+  await expect(page.getByTestId("text-nearby-note")).toBeVisible();
+  await page.getByTestId("link-hero-create").click();
+  await expect(page).toHaveURL(/\/create$/);
 });
 
 for (const path of ["/", "/create", `/memorial/${SEED.amina.id}`, "/my-memorials"]) {
